@@ -236,9 +236,11 @@ The old automated checks used OMP `18.5.0`. A real OMP `18.5.1` CLI run observed
 
 OMP 18.11.3 exposes `sourceSession` and `model` on every `task` item when the session advertises the `seance` agent. [`validateSeanceFields`](https://github.com/can1357/oh-my-pi/blob/v18.11.3/packages/coding-agent/src/task/seance.ts) rejects any present value when the resolved agent is not `seance`, because it compares against `undefined` rather than checking for a meaningful value. A model that treats optional fields as inputs can send `""`, `/dev/null`, or a model name and fail the whole call before dispatch. The host validates the batch before dispatch; with speculative task launch active, subagents already started from closed items are discarded.
 
-The task schema depends on whether `seance` is available. Without `sourceSession`, `model` is an ordinary selector and must remain intact. OMP `18.5.0` supplied that shape; the capability check remains relevant on `18.13.3` and is not a version gate.
+On older ordinary schemas without `sourceSession` or `task.perCallModel`, `model` remains a native selector. OMP `18.5.0` supplied that shape. Those schemas stay untouched.
 
 OMP `18.14.2` adds ordinary per-call model selection. In [`18.16.0`](https://github.com/can1357/oh-my-pi/blob/v18.16.0/packages/coding-agent/src/task/seance.ts), only `sourceSession` remains seance-only. The host registers [`task.perCallModel`](https://github.com/can1357/oh-my-pi/blob/v18.16.0/packages/coding-agent/src/task/settings.ts) and owns authorization of ordinary `model` values.
+
+OMP [`18.22.0`](https://github.com/can1357/oh-my-pi/blob/v18.22.0/packages/coding-agent/src/task/types.ts) has no seance or `sourceSession`. Its ordinary `model` selector remains governed by `task.perCallModel`. The schema hides `model` when task selection is disabled, including `off`, `eval`, and an operator grant that blocks effective `on`. Undeclared item-level `model` values survive validation for native preflight rejection, so cleanup must recognize the registered capability independently of field visibility.
 
 ### Where it attaches
 
@@ -246,26 +248,26 @@ The module registers a `tool_call` handler for the built-in `task` tool and retu
 
 OMP denies speculative task launch and experimental read speculation when an extension registers a `tool_call` handler. The module therefore makes `task.speculativeLaunch` ineffective while enabled, including for calls without the two fields. It does not change the host setting, and turning the module off restores the native behavior at the next activation.
 
-Before installing the handler, the module reads the built-in task schema. It registers nothing when the schema does not expose `sourceSession`.
+Before installing the handler, the module reads the built-in task schema and the host registration of `task.perCallModel`. Either `sourceSession` or that registered capability enables cleanup. Ordinary model cleanup remains active when the schema hides `model`. Hosts with neither signal keep native behavior.
 
-For an eligible schema, activation reads `lookup("task.perCallModel")` from the host's `config/registry` once. Each task call reads its session through `findScopedSettings()`. Its effective mode must be `on` to retain ordinary `model`. Hosts exposing `grantAuthority()` also require `on` in the operator's view. A capable host whose settings cannot be read keeps `model` for native handling. Host imports must resolve to the shared registry and settings scope.
+Activation reads `lookup("task.perCallModel")` from the host's `config/registry` once. Each task call reads its session through `findScopedSettings()`. Its effective mode must be `on` to retain ordinary `model`. Hosts exposing `grantAuthority()` also require `on` in the operator's view. A capable host whose settings cannot be read keeps `model` for native handling. Host imports must resolve to the shared registry and settings scope.
 
 ### Settings
 
-`taskArgsEnabled` (on by default); see the README for the accepted values. The master switch must also be on. The module is active only when the built-in task schema exposes `sourceSession`.
+`taskArgsEnabled` (on by default); see the README for the accepted values. The master switch must also be on. Activation requires either seance fields or governed ordinary model selection.
 
 ### Cleanup rule
 
-A flat call is one item; a `tasks` array is a batch. For each item whose `agent` is a string, trims non-empty, and is not `seance`, remove its own `sourceSession`. Also remove its own `model` without ordinary per-call capability or when selection is disabled for task calls, including `off` and `eval`. Removed values do not affect cleanup. Retained `model` values keep their structure. Items with a missing, empty, whitespace, non-string, or `seance` agent are unchanged. Batch-level fields, non-object items, and every other argument keep their value and structure. A batch that changes several items counts as one rewritten call; `/qol` reports the activation's count. Model-only calls count as rewritten when selection is disabled. Enabled selection leaves them unchanged.
+A flat call is one item; a `tasks` array is a batch. Items need an explicit non-empty string `agent`. On seance schemas, seance items keep their fields and ordinary items lose their own `sourceSession`. On schemas without seance fields, that agent name has no special treatment and `sourceSession` stays untouched. Eligible items lose their own `model` without ordinary per-call capability or when selection is disabled for task calls, including `off` and `eval`. Retained values keep their structure. Items with missing, empty, whitespace, or non-string agents stay unchanged. Batch-level fields, non-object items, and other arguments keep their value and structure. A batch that changes several items counts as one rewritten call; `/qol` reports the activation's count.
 
 ### Availability
 
-The handler is installed only for a built-in `task` whose schema exposes `sourceSession`. A missing tool reports `unavailable`, a shadowed tool reports `incompatible`, the module switch off reports `disabled`, and the master switch off also reports `disabled`. A built-in task schema without `sourceSession` reports `unavailable` with `task-tool-without-seance-fields`, preserving the ordinary `model` selector and leaving speculative launch in place. An invalid `taskArgsEnabled` disables only this module. The module does not change the task schema or the host's validation; a call that remains invalid for another reason still fails.
+The handler requires a built-in `task` with seance fields or a host registration of `task.perCallModel`. A missing tool reports `unavailable`, a shadowed tool reports `incompatible`, and disabled switches report `disabled`. Hosts with neither capability report `unavailable` with `task-tool-without-cleanup-fields` and register no handler. This includes older model-only schemas without `task.perCallModel`. An invalid `taskArgsEnabled` disables only this module. Native schema validation and dispatch own all other failures.
 
 ### Limits
 
-- Cleanup applies to `sourceSession` and inapplicable `model` on explicitly identified non-seance items. Calls with no usable agent and calls with batch-level fields keep native validation. The module adds no model-visible guidance.
-- The handler covers every `task` call in the session that registers it. While it is registered, every such call loses speculative launch, not only calls that carry the fields. This is the accepted cost; the module cannot enable launch for the calls it leaves untouched. A schema without `sourceSession` registers no handler, so that cost does not apply there. If the host later accepts the fields or stops exposing them, the handler still costs the same until disabled or retired.
+- Cleanup follows the recognized schema and native permission for explicitly identified task items. Calls with no usable agent and calls with batch-level fields keep native validation. The module adds no model-visible guidance.
+- The handler covers every `task` call in its session. Registering it disables speculative task launch and experimental read speculation for all calls, including calls left unchanged. This cost also applies to hosts with `task.perCallModel`, including schemas hiding `model`. Hosts with neither cleanup capability register no handler. Turning the module off restores native behavior at the next activation.
 - A host that changes field meanings or capability registration needs a new review. An extension reading a separate registry could misclassify a capable host and remove its ordinary `model` selector. Validate the actual plugin-loading path on a newly adopted host.
 - When several extensions return `input` for one call, the host uses the last result; this module can overwrite or be overwritten by another revision.
 - The module adds no session entry of its own and does not rewrite earlier history. The host persists the revised arguments in the current assistant message, so later requests and the session file observe them. It removes arguments, so a model's mistake can stay invisible except for the `/qol` counter.
@@ -282,7 +284,7 @@ The handler is installed only for a built-in `task` whose schema exposes `source
 
 ### Upstream recheck
 
-Recheck when OMP accepts the fields for non-seance items or exposes a task-specific pre-validation hook. If the host fixes the contract, disable or retire the module rather than keep the speculation cost.
+Recheck when OMP changes task model authorization or offers a task-specific pre-validation hook. Removing seance alone leaves ordinary model cleanup useful. Retire each capability when the maintained host contract covers its goal, and reassess the speculation cost.
 
 ## Copy the last reply
 

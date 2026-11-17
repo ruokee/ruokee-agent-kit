@@ -77,7 +77,7 @@ describe("sanitizeTaskArgs", () => {
       task: "do it",
       nested: { value: 1 },
     };
-    const next = sanitizeTaskArgs(input, false);
+    const next = sanitizeTaskArgs(input, false, true);
 
     expect(next).toEqual({ agent: "worker", task: "do it", nested: { value: 1 } });
     expect(next).not.toBe(input);
@@ -91,7 +91,7 @@ describe("sanitizeTaskArgs", () => {
     const changed = { agent: "worker", sourceSession: "", model: "", task: "changed" };
     const input = { tasks: [seance, untouched, changed], sourceSession: "batch-level" };
 
-    const next = sanitizeTaskArgs(input, false);
+    const next = sanitizeTaskArgs(input, false, true);
     const tasks = tasksOf(next);
 
     expect(tasks).toHaveLength(3);
@@ -103,23 +103,25 @@ describe("sanitizeTaskArgs", () => {
   });
 
   test("trims the agent and keeps both fields on seance items", () => {
-    expect(sanitizeTaskArgs({ agent: " seance ", sourceSession: "session", model: "model" }, false)).toBeUndefined();
+    expect(
+      sanitizeTaskArgs({ agent: " seance ", sourceSession: "session", model: "model" }, false, true),
+    ).toBeUndefined();
   });
 
   test("leaves a missing, empty, whitespace, non-string, or null agent unchanged", () => {
     const agents: unknown[] = [undefined, "", "   ", 7, null];
     for (const agent of agents) {
       const input = { agent, sourceSession: "", model: "" };
-      expect(sanitizeTaskArgs(input, false)).toBeUndefined();
+      expect(sanitizeTaskArgs(input, false, true)).toBeUndefined();
     }
   });
 
   test("returns undefined when the item has no target field", () => {
-    expect(sanitizeTaskArgs({ agent: "worker", task: "do it" }, false)).toBeUndefined();
+    expect(sanitizeTaskArgs({ agent: "worker", task: "do it" }, false, true)).toBeUndefined();
   });
 
   test("treats a non-array tasks value as a flat call", () => {
-    expect(sanitizeTaskArgs({ agent: "worker", tasks: "not-an-array", sourceSession: "" }, false)).toEqual({
+    expect(sanitizeTaskArgs({ agent: "worker", tasks: "not-an-array", sourceSession: "" }, false, true)).toEqual({
       agent: "worker",
       tasks: "not-an-array",
     });
@@ -127,7 +129,7 @@ describe("sanitizeTaskArgs", () => {
 
   test("skips non-object batch items and returns undefined when nothing changed", () => {
     const input = { tasks: [null, "text", { agent: "worker", sourceSession: "", model: "" }] };
-    const next = sanitizeTaskArgs(input, false);
+    const next = sanitizeTaskArgs(input, false, true);
     const tasks = tasksOf(next);
     expect(tasks[0]).toBeNull();
     expect(tasks[1]).toBe("text");
@@ -137,6 +139,7 @@ describe("sanitizeTaskArgs", () => {
       sanitizeTaskArgs(
         { tasks: [null, "text", { agent: "seance", sourceSession: "session" }, { agent: "worker" }] },
         false,
+        true,
       ),
     ).toBeUndefined();
   });
@@ -144,7 +147,7 @@ describe("sanitizeTaskArgs", () => {
   test("leaves model values to capable hosts while removing sourceSession", () => {
     for (const model of ["@ds-flash", "", null, ["first", "second"]]) {
       const input = { agent: "worker", sourceSession: "/dev/null", model, task: "do it" };
-      const next = sanitizeTaskArgs(input, true);
+      const next = sanitizeTaskArgs(input, true, true);
       expect(next).toEqual({ agent: "worker", model, task: "do it" });
       expect(next?.model).toBe(model);
       expect(input.sourceSession).toBe("/dev/null");
@@ -153,8 +156,8 @@ describe("sanitizeTaskArgs", () => {
 
   test("does not rewrite a model-only call on a capable host", () => {
     const item = { agent: "worker", model: "selected" };
-    expect(sanitizeTaskArgs(item, true)).toBeUndefined();
-    expect(sanitizeTaskArgs({ tasks: [item] }, true)).toBeUndefined();
+    expect(sanitizeTaskArgs(item, true, true)).toBeUndefined();
+    expect(sanitizeTaskArgs({ tasks: [item] }, true, true)).toBeUndefined();
   });
 
   test("preserves seance and excluded items in a capable host batch", () => {
@@ -167,7 +170,7 @@ describe("sanitizeTaskArgs", () => {
     ];
     const changed = { agent: " worker ", sourceSession: "", model: "selected", task: "do it" };
     const input = { tasks: [seance, selected, ...excluded, changed], sourceSession: "top", model: "top-model" };
-    const next = sanitizeTaskArgs(input, true);
+    const next = sanitizeTaskArgs(input, true, true);
     const tasks = tasksOf(next);
     for (let index = 0; index < input.tasks.length - 1; index += 1) {
       expect(tasks[index]).toBe(input.tasks[index]);
@@ -234,11 +237,13 @@ describe("installTaskArgsModule", () => {
     expect(installed.harness.handlers.get("tool_call")).toHaveLength(1);
   });
 
-  test("stays unavailable when the task schema only has the ordinary model selector", () => {
+  test("preserves an older model-only schema without per-call model capability", () => {
     const installed = install({ tool: taskTool("builtin", "model-only") });
-    expect(installed.state).toEqual({ status: "unavailable", reason: "task-tool-without-seance-fields" });
+    expect(installed.state).toEqual({ status: "unavailable", reason: "task-tool-without-cleanup-fields" });
     expect(installed.harness.handlers.get("tool_call")).toBeUndefined();
-    expect(installed.reports.some((entry) => entry.startsWith("taskArgs:task-tool-without-seance-fields:"))).toBe(true);
+    expect(installed.reports.some((entry) => entry.startsWith("taskArgs:task-tool-without-cleanup-fields:"))).toBe(
+      true,
+    );
   });
 
   test("accepts a raw JSON schema that exposes the seance field", () => {
@@ -248,7 +253,7 @@ describe("installTaskArgsModule", () => {
 
   test("stays unavailable for a raw JSON schema with only the model selector", () => {
     const installed = install({ tool: taskTool("builtin", "json-schema-model-only") });
-    expect(installed.state).toEqual({ status: "unavailable", reason: "task-tool-without-seance-fields" });
+    expect(installed.state).toEqual({ status: "unavailable", reason: "task-tool-without-cleanup-fields" });
     expect(installed.harness.handlers.get("tool_call")).toBeUndefined();
   });
 
@@ -290,14 +295,14 @@ const tool = {
   name: "task", sourceInfo: { source: "builtin" },
   parameters: { properties: { sourceSession: {}, model: {} } },
 };
-function install() {
-  const harness = createHarness([tool]);
+function install(parameters = tool.parameters) {
+  const harness = createHarness([{ ...tool, parameters }]);
   const statuses = [];
-  installTaskArgsModule(moduleContext({
+  const state = installTaskArgsModule(moduleContext({
     pi: harness.pi, ctx: harness.context(), settings: parseQolSettings({}).settings,
     setStatus: (_, state) => statuses.push(state),
   }));
-  return { harness, statuses };
+  return { state, harness, statuses };
 }
 async function call(installed, settings, input = { agent: "ds-flash", model: "wrong" }) {
   const [result] = await withActiveSettings(settings, () => installed.harness.emit(
@@ -307,6 +312,9 @@ async function call(installed, settings, input = { agent: "ds-flash", model: "wr
 }
 const old = install();
 assert.deepEqual(await call(old), { agent: "ds-flash" });
+const oldModelOnly = install({ properties: { model: {} } });
+assert.equal(oldModelOnly.state.status, "unavailable");
+assert.equal(oldModelOnly.harness.handlers.has("tool_call"), false);
 const mode = register({ id: "task.perCallModel", type: "enum", values: ["off", "eval", "on"], default: "off" });
 const installed = install();
 const scoped = value => Settings.isolated({ "task.perCallModel": value });
@@ -335,6 +343,48 @@ assert.deepEqual(await Promise.all([
   call(installed, scoped("on")), call(installed, scoped("off")),
 ]), [{ agent: "ds-flash", model: "wrong" }, { agent: "ds-flash" }]);
 assert.equal(installed.statuses.at(-1).detail, "rewrites=8");
+for (const [initialMode, initialGrant] of [
+  ["off", "on"], ["eval", "on"], ["on", "off"], ["on", "on"],
+]) {
+  const initiallyEnabled = initialMode === "on" && initialGrant === "on";
+  const properties = {
+    agent: {}, task: {}, solutionSpace: {}, ...(initiallyEnabled ? { model: {} } : {}),
+  };
+  for (const schema of [{ properties }, { properties: { tasks: { items: { properties } } } }]) {
+    for (const parameters of [schema, { toJsonSchema: () => schema }]) {
+      const initial = scoped(initialMode);
+      initial.grantAuthority = () => scoped(initialGrant);
+      const modern = withActiveSettings(initial, () => install(parameters));
+      assert.equal(modern.state.status, "enabled");
+      assert.deepEqual(await call(modern, initial), initiallyEnabled
+        ? { agent: "ds-flash", model: "wrong" } : { agent: "ds-flash" });
+      for (const value of ["off", "eval"]) {
+        assert.deepEqual(await call(modern, scoped(value)), { agent: "ds-flash" });
+      }
+      assert.deepEqual(await call(modern, scoped("on")), { agent: "ds-flash", model: "wrong" });
+      assert.deepEqual(await call(modern), { agent: "ds-flash", model: "wrong" });
+      const denied = scoped("on");
+      denied.grantAuthority = () => scoped("off");
+      assert.deepEqual(await call(modern, denied), { agent: "ds-flash" });
+      const kept = { agent: "worker", task: "unchanged" };
+      const changed = { agent: "seance", model: "wrong", sourceSession: "unrecognized" };
+      const batch = { tasks: [kept, changed, null], model: "batch-level" };
+      const cleaned = await call(modern, scoped("off"), batch);
+      assert.deepEqual(cleaned, {
+        tasks: [kept, { agent: "seance", sourceSession: "unrecognized" }, null], model: "batch-level",
+      });
+      assert.equal(cleaned.tasks[0], kept);
+      assert.equal(changed.model, "wrong");
+      assert.equal(await call(modern, scoped("on"), batch), batch);
+      mode.override(initial, "on");
+      initial.grantAuthority = () => scoped("on");
+      assert.equal(await call(modern, initial, batch), batch);
+      mode.override(initial, "eval");
+      assert.deepEqual(await call(modern, initial, batch), cleaned);
+      assert.equal(modern.statuses.at(-1).detail, initiallyEnabled ? "rewrites=5" : "rewrites=6");
+    }
+  }
+}
 console.log("TASK_MODEL_PERMISSIONS_OK");
 `,
     ],

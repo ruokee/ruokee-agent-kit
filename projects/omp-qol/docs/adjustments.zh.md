@@ -236,9 +236,11 @@ QoL 把这些决定及会话历史交给 OMP。它不安装 `Map.prototype.set` 
 
 OMP 18.11.3 在会话声明 `seance` Agent 时，会在每个 `task` 条目上暴露 `sourceSession` 与 `model`。[`validateSeanceFields`](https://github.com/can1357/oh-my-pi/blob/v18.11.3/packages/coding-agent/src/task/seance.ts) 在解析出的 Agent 不是 `seance` 时拒绝任何已存在的值，因为比较对象是 `undefined` 而不是有意义的值。模型若把可选字段当作输入，可能发送 `""`、`/dev/null` 或模型名，使整个调用在派发前失败。宿主在派发前校验批次；推测启动生效时，已从闭合条目启动的子 Agent 会被丢弃。
 
-task schema 取决于 `seance` 是否可用。没有 `sourceSession` 时，`model` 是普通选择器，必须保留。OMP `18.5.0` 提供过该形态；这一能力检查在 `18.13.3` 仍有意义，不是版本门禁。
+缺少 `sourceSession` 和 `task.perCallModel` 的旧普通 schema 中，`model` 仍是原生选择器。OMP `18.5.0` 提供过该形态。这类 schema 保持原样。
 
 OMP `18.14.2` 增加普通任务按调用选模型。在 [`18.16.0`](https://github.com/can1357/oh-my-pi/blob/v18.16.0/packages/coding-agent/src/task/seance.ts) 中，仅 `sourceSession` 仍为 seance 专用。宿主注册 [`task.perCallModel`](https://github.com/can1357/oh-my-pi/blob/v18.16.0/packages/coding-agent/src/task/settings.ts)，负责普通 `model` 值的授权。
+
+OMP [`18.22.0`](https://github.com/can1357/oh-my-pi/blob/v18.22.0/packages/coding-agent/src/task/types.ts) 没有 seance 与 `sourceSession`。普通 `model` 选择器仍由 `task.perCallModel` 管理。task 选择关闭时，schema 隐藏 `model`，包括 `off`、`eval` 和维护者授权阻止有效设置 `on` 的情况。条目级未声明的 `model` 会保留到原生执行前检查并被拒绝，因此清理须独立于字段可见性识别注册能力。
 
 ### 介入位置
 
@@ -246,26 +248,26 @@ OMP `18.14.2` 增加普通任务按调用选模型。在 [`18.16.0`](https://git
 
 扩展注册 `tool_call` handler 时，OMP 会拒绝推测启动与实验性的推测读取。因此模块启用期间 `task.speculativeLaunch` 实际失效，包括不携带这两个字段的调用。模块不修改宿主设置，下一激活关闭模块即恢复原生行为。
 
-安装 handler 前，模块读取内建 task schema。schema 不暴露 `sourceSession` 时不注册任何内容。
+安装 handler 前，模块读取内建 task schema 和宿主注册的 `task.perCallModel`。暴露 `sourceSession` 或存在该注册能力即可启用清理。schema 隐藏 `model` 时，普通模型清理保持生效。两个信号都缺失的宿主保留原生行为。
 
-schema 符合条件时，激活从宿主的 `config/registry` 读取一次 `lookup("task.perCallModel")`。每次 task 调用通过 `findScopedSettings()` 读取所属会话。有效模式为 `on` 时保留普通 `model`。宿主提供 `grantAuthority()` 时，维护者视图也须为 `on`。具备能力而设置不可读时，保留 `model` 交原生处理。宿主导入须解析到共享 registry 和设置作用域。
+激活从宿主的 `config/registry` 读取一次 `lookup("task.perCallModel")`。每次 task 调用通过 `findScopedSettings()` 读取所属会话。有效模式为 `on` 时保留普通 `model`。宿主提供 `grantAuthority()` 时，维护者视图也须为 `on`。具备能力而设置不可读时，保留 `model` 交原生处理。宿主导入须解析到共享 registry 和设置作用域。
 
 ### 配置
 
-`taskArgsEnabled`（默认开启），取值见 README。总开关也须开启。模块仅在内建 task schema 暴露 `sourceSession` 时生效。
+`taskArgsEnabled` 默认开启，取值见 README。总开关也须开启。激活要求 seance 字段或受原生许可管理的普通模型选择。
 
 ### 清理规则
 
-扁平调用视为一个条目，`tasks` 数组视为批次。对 `agent` 为字符串、trim 后非空且不等于 `seance` 的条目，删除其自有的 `sourceSession`。缺少普通按调用选模型能力，或 task 禁止该能力时，还删除自有的 `model`，后者包括 `off` 和 `eval`。被删字段的值不影响清理。保留的 `model` 维持原结构。`agent` 缺失、为空、仅空白、非字符串或为 `seance` 的条目保持不变。批次级字段、非对象条目和其他参数保持原值与结构。一个批次改动多个条目仍计一次改写；`/qol` 报告当前激活的改写次数。model-only 调用在选择关闭时计为改写，在开启时保持不变。
+扁平调用视为一个条目，`tasks` 数组视为批次。条目须有明确的非空字符串 `agent`。seance schema 中，seance 项保留字段，普通项删除自有的 `sourceSession`。没有 seance 字段的 schema 对该 Agent 名称使用普通规则，保留 `sourceSession`。符合条件的项在缺少普通按调用选模型能力，或 task 选择关闭时删除自有的 `model`，包括 `off` 和 `eval`。保留值的结构不变。`agent` 缺失、为空、纯空白或非字符串的项保持原样。批次级字段、非对象条目和其他参数保持原值与结构。一个批次改动多个条目仍计一次改写，`/qol` 报告当前激活的计数。
 
 ### 可用性
 
-handler 只为暴露 `sourceSession` 的内建 `task` 安装。工具缺失报告 `unavailable`，被其他定义遮蔽报告 `incompatible`，模块开关关闭报告 `disabled`，总开关关闭也报告 `disabled`。内建 task schema 没有 `sourceSession` 时报告 `unavailable` 与 `task-tool-without-seance-fields`，保留普通 `model` 选择器并维持推测启动。`taskArgsEnabled` 值无效只停用本模块。模块不改变 task schema 或宿主校验；因其他原因无效的调用仍然失败。
+handler 要求内建 `task` 暴露 seance 字段，或宿主注册 `task.perCallModel`。工具缺失报告 `unavailable`，被其他定义遮蔽报告 `incompatible`，开关关闭报告 `disabled`。两个能力都缺失的宿主报告 `unavailable` 与 `task-tool-without-cleanup-fields`，并且不注册 handler，包括缺少 `task.perCallModel` 的旧 model-only schema。`taskArgsEnabled` 值无效只停用本模块。其他失败由原生 schema 校验及派发处理。
 
 ### 边界
 
-- 清理针对明确指定的非 seance 项中的 `sourceSession` 及不适用的 `model`。没有可用 Agent 的调用和批次级字段保留原生校验。模块不增加模型可见的提示。
-- handler 覆盖注册它的会话内的所有 `task` 调用。注册期间这些调用都失去推测启动，不只是携带字段的调用。这是接受的代价；模块无法为未改写的调用单独启用推测。schema 没有 `sourceSession` 时不注册 handler，因此该成本不适用。若后续宿主接受这些字段或不再暴露它们，handler 的成本仍在，直到关闭或退役。
+- 清理按已识别 schema 和原生许可处理明确指定的任务项。没有可用 Agent 的调用和批次级字段保留原生校验。模块不增加模型可见的提示。
+- handler 覆盖所属会话的全部 `task` 调用。注册期间，所有调用都失去推测启动与实验性的推测读取，包括保持原样的调用。宿主具备 `task.perCallModel` 时同样承担此成本，包括隐藏 `model` 的 schema。两个清理能力都缺失的宿主不注册 handler。关闭模块后，下一激活恢复原生行为。
 - 宿主改变字段含义或能力注册时需要重新评估。扩展若读取独立 registry，可能误判具备新能力的宿主并删除普通 `model`。采用新宿主时应验证实际插件加载路径。
 - 多个扩展为同一调用返回 `input` 时，宿主采用最后一个结果；本模块可能覆盖其他改写，也可能被覆盖。
 - 模块不自行新增会话条目，也不改写更早的历史。宿主会把改写后的参数持久化到当前 assistant 消息，后续请求和会话文件会看到它们。它删除参数，因此模型的错误可能只在 `/qol` 计数中留下痕迹。
@@ -282,7 +284,7 @@ handler 只为暴露 `sourceSession` 的内建 `task` 安装。工具缺失报�
 
 ### 上游复核
 
-当 OMP 对非 seance 条目接受这些字段，或提供 task 专用的校验前 hook 时重新核对。宿主修复合同后应关闭或退役本模块，而不是保留推测成本。
+当 OMP 改变 task 模型授权，或提供 task 专用校验前 hook 时重新核对。移除 seance 后，普通模型清理仍有用途。受维护宿主合同覆盖某项能力的目标时，退役对应能力并重新评估推测成本。
 
 ## 复制最后回复
 

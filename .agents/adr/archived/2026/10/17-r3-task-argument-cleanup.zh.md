@@ -4,7 +4,7 @@ Decision owner: Ruokee
 Decision writer: OMP GPT-6 Astra
 Reverses: [任务参数清理](./17-r2-task-argument-cleanup.zh.md)
 Archived: 2026-11-07
-Reversed by: [任务参数清理](../../../decision/2026/10/17-task-argument-cleanup.zh.md)
+Reversed by: [任务参数清理](./17-r4-task-argument-cleanup.zh.md)
 
 [English](./17-r3-task-argument-cleanup.md) | 中文
 

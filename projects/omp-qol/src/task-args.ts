@@ -1,9 +1,9 @@
 /**
  * Task argument cleanup module.
  *
- * Only explicit non-seance items in a schema exposing `sourceSession` are
- * cleaned. Ordinary `model` values are ignored when task per-call selection
- * is disabled. Older hosts remove both fields.
+ * Explicit task items follow the schema's seance contract and the calling
+ * session's ordinary model-selection permission. Older hosts retain their
+ * seance-only cleanup without changing ordinary model-only schemas.
  */
 
 import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
@@ -31,23 +31,23 @@ interface CleanItem {
 }
 
 /**
- * Remove inapplicable fields from one explicit non-seance item. Missing,
- * empty, non-string, or seance agents, non-object items, and items without a
- * field to remove keep their identity.
+ * Remove inapplicable fields from one explicit task item. A schema exposing
+ * seance fields reserves seance items for native validation.
  */
-function cleanItem(item: unknown, perCallModel: boolean): CleanItem {
+function cleanItem(item: unknown, perCallModel: boolean, seanceFields: boolean): CleanItem {
   if (item === null || typeof item !== "object" || Array.isArray(item)) {
     return { value: item, changed: false };
   }
   const record = item as Record<string, unknown>;
   const agent = typeof record.agent === "string" ? record.agent.trim() : "";
-  if (agent.length === 0 || agent === "seance") return { value: item, changed: false };
+  if (agent.length === 0 || (seanceFields && agent === "seance")) return { value: item, changed: false };
 
-  const hasTarget = Object.hasOwn(record, SEANCE_FIELD) || (!perCallModel && Object.hasOwn(record, "model"));
+  const hasTarget =
+    (seanceFields && Object.hasOwn(record, SEANCE_FIELD)) || (!perCallModel && Object.hasOwn(record, "model"));
   if (!hasTarget) return { value: item, changed: false };
 
   const next = { ...record };
-  delete next.sourceSession;
+  if (seanceFields) delete next.sourceSession;
   if (!perCallModel) delete next.model;
   return { value: next, changed: true };
 }
@@ -64,11 +64,12 @@ function cleanItem(item: unknown, perCallModel: boolean): CleanItem {
 export function sanitizeTaskArgs(
   input: Record<string, unknown>,
   perCallModel: boolean,
+  seanceFields: boolean,
 ): Record<string, unknown> | undefined {
   if (Array.isArray(input.tasks)) {
     let changed = false;
     const tasks = input.tasks.map((item) => {
-      const cleaned = cleanItem(item, perCallModel);
+      const cleaned = cleanItem(item, perCallModel, seanceFields);
       if (!cleaned.changed) return item;
       changed = true;
       return cleaned.value;
@@ -76,7 +77,7 @@ export function sanitizeTaskArgs(
     return changed ? { ...input, tasks } : undefined;
   }
 
-  const cleaned = cleanItem(input, perCallModel);
+  const cleaned = cleanItem(input, perCallModel, seanceFields);
   return cleaned.changed ? (cleaned.value as Record<string, unknown>) : undefined;
 }
 
@@ -98,24 +99,22 @@ export function installTaskArgsModule(context: ModuleContext): ModuleState {
     return { status: "incompatible", reason: "task-tool-shadowed" };
   }
   const parameters = task.parameters as { toJsonSchema?: () => Record<string, unknown> };
+  const modelSetting = lookup("task.perCallModel");
   let seanceFieldPresent = false;
   try {
-    seanceFieldPresent = hasSchemaProperty(
-      typeof parameters.toJsonSchema === "function" ? parameters.toJsonSchema() : parameters,
-      SEANCE_FIELD,
-    );
+    const schema = typeof parameters.toJsonSchema === "function" ? parameters.toJsonSchema() : parameters;
+    seanceFieldPresent = hasSchemaProperty(schema, SEANCE_FIELD);
   } catch {
     seanceFieldPresent = false;
   }
-  if (!seanceFieldPresent) {
+  if (!seanceFieldPresent && modelSetting === undefined) {
     report(
-      "taskArgs:task-tool-without-seance-fields",
-      "taskArgs stays inactive: the built-in `task` schema exposes no `sourceSession` field",
+      "taskArgs:task-tool-without-cleanup-fields",
+      "taskArgs stays inactive: the built-in `task` exposes neither seance fields nor governed model selection",
     );
-    return { status: "unavailable", reason: "task-tool-without-seance-fields" };
+    return { status: "unavailable", reason: "task-tool-without-cleanup-fields" };
   }
 
-  const modelSetting = lookup("task.perCallModel");
   let rewrites = 0;
   pi.on("tool_call", (event) => {
     if (event.toolName !== TASK_TOOL_NAME) return;
@@ -128,7 +127,7 @@ export function installTaskArgsModule(context: ModuleContext): ModuleState {
           (typeof hostSettings.grantAuthority !== "function" ||
             modelSetting.get(hostSettings.grantAuthority()) === "on"));
     }
-    const next = sanitizeTaskArgs(event.input, perCallModel);
+    const next = sanitizeTaskArgs(event.input, perCallModel, seanceFieldPresent);
     if (next === undefined) return;
     rewrites += 1;
     setStatus?.("taskArgs", { status: "enabled", detail: `rewrites=${rewrites}` });
