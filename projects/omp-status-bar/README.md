@@ -49,6 +49,10 @@ Runtime imports are limited to two host packages: `@oh-my-pi/pi-coding-agent` an
 
 ## Changes
 
+### 0.4.3
+
+Use `B` for billions of tokens in the status bar. For example, `1.2G` becomes `1.2B`.
+
 ### 0.4.2
 
 Set the maintenance lower bound and locked host development dependencies to OMP `18.13.3`. Host peers remain unrestricted; the rendering, metrics, and provider contract are unchanged.

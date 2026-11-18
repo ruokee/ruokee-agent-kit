@@ -113,7 +113,7 @@ T, I, C, and O render through the shared decimal token formatter:
 
 1. Non-finite and non-positive values show `0`.
 2. Below `1000`, show the rounded integer.
-3. Scale by `1000` using `K`, `M`, `G`, `T` in order.
+3. Scale by `1000` using `K`, `M`, `B`, `T` in order. For example, 1.2 billion tokens appear as `1.2B`.
 4. Scaled values below `99.95` keep one decimal, dropping a trailing `.0`.
 5. Scaled values at or above `99.95` show an integer.
 6. At `999.5` the value promotes to the next unit, so `1000K` never appears.

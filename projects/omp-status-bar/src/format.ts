@@ -5,7 +5,7 @@
  * Rules (schema version 1):
  * 1. Non-finite and non-positive values render `0`.
  * 2. Below `1000`, the rounded integer.
- * 3. `1000`-scale with `K`, `M`, `G`, `T` units.
+ * 3. `1000`-scale with `K`, `M`, `B`, `T` units.
  * 4. A scaled value below `99.95` keeps one decimal, with a trailing `.0`
  *    removed.
  * 5. A scaled value at or above `99.95` renders as an integer.
@@ -13,7 +13,7 @@
  *    `1000K` never renders.
  */
 
-const UNITS = ["K", "M", "G", "T"] as const;
+const UNITS = ["K", "M", "B", "T"] as const;
 
 export function formatTokenCount(count: number): string {
   if (!Number.isFinite(count) || count <= 0) {
