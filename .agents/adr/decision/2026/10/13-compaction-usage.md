@@ -72,3 +72,9 @@ None
 - Entries precede their compaction and depend on the host's active-window accounting. A host change can omit them from totals without rejecting the journal entries, so controlled acceptance observes the host's statistics delta as well as the records.
 - Provider cost depends on a host field that arrived after the component's declared lower bound. A host that stops stamping the kind or hands the event a span this module did not see makes the adjustment write nothing. Maintenance evidence records each unverified scenario rather than implying a continuous range of hosts.
 - Leaving removed keys in either QoL settings scope rejects its whole configuration. Copying module values without the former master-switch result can unexpectedly enable accounting.
+
+## Changes
+
+### 2026-11-19 Active session usage
+
+Smart Context reports active-window tokens and recorded cost from the current session. The report attributes late entries to the branch where the request started and counts each eligible entry once. It remains available when recording compensation is off. It neither rewrites the journal nor replaces native OMP statistics. This separates the user's view of recorded usage from the host's release schedule.

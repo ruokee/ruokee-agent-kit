@@ -1,6 +1,6 @@
 {
   "name": "@ruokee/omp-smart-context",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "OMP context capabilities for request alignment, compaction usage, model prompt rules, and optional Pin",
   "license": "MIT",
   "type": "module",
@@ -40,7 +40,7 @@
       "compactionUsageEnabled": {
         "type": "boolean",
         "default": true,
-        "description": "Record soft and handoff usage unless the host records it natively. Restart to apply."
+        "description": "Record missing soft and Handoff usage. Stops automatically with the compactionRequestUsage export. Set false on OMP 19.0.0 to avoid duplicate entries. Restart to apply."
       },
       "modelPromptsEnabled": {
         "type": "boolean",

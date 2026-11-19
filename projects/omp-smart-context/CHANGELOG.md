@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.10
+
+- Show active-window tokens and recorded cost in `/smart-context`. Include late compaction usage by its request's original parent. The report stays available when usage compensation is off.
+
 ## 0.1.9
 
 - Bind OMP 19 background Handoff to its generation signal and native history snapshot. Only references confirmed before generation starts are eligible. Hosts with `isGeneratingHandoff` keep the existing binding.

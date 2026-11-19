@@ -2,13 +2,15 @@
 
 [中文](./usage.zh.md)
 
-Compaction requests consume tokens, but some OMP hosts omit them from session statistics. This capability fills those missing records, including available Provider costs, without changing the request or storing its content.
+Some OMP releases omit compaction requests from the session journal. Smart Context can fill missing records with reported token counts and available Provider costs. It also shows usage for the current session window.
 
 ## Enable
 
 `compactionUsageEnabled` defaults to `true`. Set it through [native configuration](../README.md#configuration) and restart OMP after changes. No separate telemetry setup is required.
 
 If the installed host exposes native `compactionRequestUsage`, compensation stops automatically with `host-records-usage` to avoid double counting. This check uses the installed capability, not a version number.
+
+OMP `19.0.0` writes soft and Handoff usage through a different native path. Set `compactionUsageEnabled=false` before starting that release to avoid duplicate entries.
 
 ## Recorded requests
 
@@ -19,11 +21,13 @@ A completed request with reported tokens adds one `model_usage` entry to its own
 - `compaction:turn-prefix`: soft turn-prefix summary.
 - `compaction:handoff`: Handoff document generation.
 
-Entries retain the actual API, Provider, model, reported token counts, stop reason, and supplied per-component costs. Session statistics include those entries. Existing entries remain when the capability is disabled or removed.
+Entries retain the actual API, Provider, model, reported token counts, stop reason, and supplied per-component costs. Existing entries remain when compensation is disabled or removed.
 
 ## Check the result
 
-Run `/smart-context` to see whether usage recording is enabled and how many entries it has written. Use OMP's session statistics to view totals.
+Run `/smart-context` to see whether compensation is enabled and how many entries it has written. Its `activeUsage` line shows total tokens and recorded cost in USD for the current session window. The total includes live assistant and `task` result usage and applicable `model_usage` entries. It counts late entries by the parent where the request started, including when another turn finished first. Usage before the current window and usage belonging only to other branches stay out of this total.
+
+The line is available with compensation disabled. It reads the current session without changing the journal or native OMP statistics. In OMP `19.0.0`, the native statistics may show a smaller total because they skip late entries outside the active path.
 
 - `host-records-usage`: the host records usage natively, so compensation is inactive.
 - `costMissing`: an entry lacked supplied Provider cost. It records zero cost, not an estimated price.
@@ -43,4 +47,4 @@ To stop new entries, set `compactionUsageEnabled=false` and restart OMP. Other c
 
 ## Native replacement
 
-[PR #15034](https://github.com/can1357/oh-my-pi/pull/15034) tracks the upstream recording fix. Code in a PR, a merged PR, and a released installed host are different stages. Automatic shutdown depends on the native export described above. The compensation module can be removed from a future extension release once published native recording covers the same requests, costs, and active-window statistics. Existing entries and both alignment capabilities remain.
+[PR #15034](https://github.com/can1357/oh-my-pi/pull/15034) tracks the original recording proposal. Automatic shutdown depends on the native export described above. When verified native recording replaces compensation across supported hosts, the writer can be removed. The read-only report and existing entries are independent of the writer.

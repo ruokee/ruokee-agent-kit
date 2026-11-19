@@ -39,7 +39,7 @@ omp plugin config set @ruokee/omp-smart-context pinEnabled true
 - `compactionCacheProviderFilter`: string, default `""`. Repair Remote only when this exactly matches the current model's Provider name. It does not select a model or route. An empty value leaves Remote alignment unavailable.
 - `compactionCacheMode`: `standard` or `hooks`, default `hooks`. Choose how much completed request handling Remote can reuse. See [Modes](./docs/remote.md#modes).
 - `handoffCacheEnabled`: boolean, default `false`. Enable Handoff alignment, independently of Remote settings.
-- `compactionUsageEnabled`: boolean, default `true`. Fill missing soft/Handoff usage when the host does not record it natively.
+- `compactionUsageEnabled`: boolean, default `true`. Fill missing soft/Handoff usage. Hosts that expose `compactionRequestUsage` stop compensation automatically. Set this to `false` on OMP `19.0.0` to avoid duplicate entries.
 - `modelPromptsEnabled`: boolean, default `false`. Append matching model instructions. When off, no rule files are read and no unused-file errors are reported.
 - `pinEnabled`: boolean, default `false`. Enable `/ctx-pin` and `ctx_pin`. Turning it off preserves existing records and history.
 
@@ -69,7 +69,7 @@ It has its own default-off switch. Native generation, cancellation, and fallback
 
 ## Record missing compaction usage
 
-Fill compaction-request usage missing from session statistics. The capability is on by default and stops automatically when the installed host exposes native recording. See the [usage guide](./docs/usage.md) for recorded requests, costs, skips, and the upstream fix.
+Fill missing compaction usage records on hosts that need compensation. Run `/smart-context` to see token usage and recorded cost for the active session window. See the [usage guide](./docs/usage.md) for host-specific settings and the report's scope.
 
 ## Model prompt rules
 

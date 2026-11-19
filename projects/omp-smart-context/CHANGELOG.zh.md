@@ -2,6 +2,10 @@
 
 [English](./CHANGELOG.md)
 
+## 0.1.10
+
+- `/smart-context` 显示活动窗口的 token 和已记录费用。迟到的压缩用量按请求发起节点计入。关闭补记后仍可查看。
+
 ## 0.1.9
 
 - 按生成信号和原生历史快照绑定 OMP 19 的后台 Handoff。只有生成开始前已确认的参照可用于对齐。具有 `isGeneratingHandoff` 的宿主沿用原绑定方式。

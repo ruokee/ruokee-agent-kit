@@ -8,6 +8,7 @@ import { installModelPromptsModule } from "./model-prompts.ts";
 import { installUsageCompensationModule, usageStatusFromRegistry } from "./usage-compensation.ts";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./version.ts";
 import { installPinModule } from "./pin/extension.ts";
+import { activeUsage } from "./active-usage.ts";
 
 const SNAPSHOTS = Symbol.for("ruokee.omp-smart-context.settings");
 const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
@@ -153,14 +154,24 @@ export default function extension(pi: ExtensionAPI): void {
     registration = undefined;
   });
   pi.registerCommand("smart-context", {
-    description: "Show context capability states and bounded counters without a model turn",
+    description: "Show context capability states and active session usage without a model turn",
     handler: async (_args, ctx) => {
+      const session = AgentRegistry.global().get(ctx.agent.id)?.session;
+      const manager = ctx.sessionManager;
+      let usageLine = "activeUsage=unavailable reason=session-interface";
+      if (session?.sessionManager === manager) {
+        const { tokens, cost } = activeUsage(session.agent.state.messages, manager.getBranch(), () =>
+          manager.getEntries(),
+        );
+        usageLine = `activeUsage=${tokens.toLocaleString("en-US")} tokens cost=$${cost.toFixed(9)}`;
+      }
       ctx.ui.notify(
         [
           registration
             ? describe(registration.status(), mode)
             : `omp-smart-context ${PACKAGE_VERSION} remote=unavailable reason=not-activated handoff=unavailable reason=not-activated`,
           describeModule("compactionUsage", usageStatusFromRegistry(usage)),
+          usageLine,
           describeModule("modelPrompts", prompts),
           describeModule("pin", pin),
         ].join("\n"),

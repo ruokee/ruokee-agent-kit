@@ -47,4 +47,6 @@ Counters are bounded. Alignment success says what request was sent; it is separa
 
 `compactionUsage`, `modelPrompts`, and `pin` each report their own state and optional fixed `reason`. Disabled, invalid, or incompatible state in one capability does not itself disable the others. Usage also reports live process registration and entry, missing-cost, or unresolved-identity counts. See [Usage](./usage.md#check-the-result).
 
+`activeUsage` reports token usage and recorded cost for the current window, independently of `compactionUsage`. `reason=session-interface` means the command has no matching live session to read.
+
 After changing settings or extension registrations, restart OMP. Reading status does not reload configuration or repair another extension's ownership conflict.

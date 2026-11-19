@@ -47,4 +47,6 @@ Anthropic 的 `transport-unconfirmed` 表示保留调用方 fetch，`cache-polic
 
 `compactionUsage`、`modelPrompts`、`pin` 分别报告自身状态及可选固定 `reason`。一项关闭、配置无效或接口不兼容，本身不会停用其他项。用量还报告实时进程登记、条目、成本缺失及身份未解析计数，见[用量](./usage.zh.md#查看结果)。
 
+`activeUsage` 独立于 `compactionUsage`，报告当前窗口的 token 用量和已记录费用。`reason=session-interface` 表示命令没有找到对应的活跃会话。
+
 设置或扩展注册变化后重启 OMP。读取状态不重新加载配置，也不接管其他扩展占用的接口。
