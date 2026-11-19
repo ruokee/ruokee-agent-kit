@@ -19,6 +19,7 @@ import type { FetchImpl } from "@oh-my-pi/pi-ai";
 import type { Alignment, AnthropicSource } from "./handoff.ts";
 import type { AgentSession, ExtensionContext, ModelRegistry } from "@oh-my-pi/pi-coding-agent";
 import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
+import { SessionHandoff } from "@oh-my-pi/pi-coding-agent/session/session-handoff";
 import {
   align,
   alignResponses,
@@ -39,6 +40,7 @@ const OLD_QOL = Symbol.for("ruokee.omp-qol.compaction-cache.registry");
 const OLD_CACHE = Symbol.for("ruokee.omp-smart-cache.remote.coordinator");
 const slots = globalThis as typeof globalThis & { [key: symbol]: unknown };
 const nativeAnthropicRequest = nativeAnthropicClient.AnthropicHttpClient?.prototype.request;
+const nativeHandoffGeneration = SessionHandoff.prototype.generateDocument;
 const increment = (value: number): number => Math.min(Number.MAX_SAFE_INTEGER, value + 1);
 function displayEvalProjection(state: State, messages: AgentMessage[]): Set<number> | undefined {
   let history: AgentMessage[] | undefined;
@@ -169,7 +171,6 @@ interface SideOperation {
   memo?: { native: string; sent: ChatRequest; reason: string };
 }
 interface SidePending {
-  readonly id: number;
   readonly state: State;
   readonly owner: Ownership;
   readonly epoch: number;
@@ -355,10 +356,12 @@ class Coordinator {
   readonly roots = new WeakMap<AbortSignal, Operation | null>();
   readonly sideRoots = new WeakMap<AbortSignal, SideOperation | null>();
   readonly dispatch = new AsyncLocalStorage<Observation>();
+  readonly handoffScope = new AsyncLocalStorage<{ signal: AbortSignal; referenceCutoff: number }>();
   readonly transport: Patch[] = [];
   readonly anthropicRequest = new AsyncLocalStorage<AnthropicRequest | undefined>();
   readonly anthropicDelegate = new AsyncLocalStorage<boolean>();
   readonly anthropicFetches = new WeakSet<FetchImpl>();
+  handoffGenerationPatch?: Patch;
   anthropicPatch?: Patch;
   anthropicFailure?: string;
   fetchInstalled = false;
@@ -993,7 +996,6 @@ class Coordinator {
     handoff.status.online = "ordinary-dispatch-pending";
     if (!handoff.unavailable) handoff.status.state = "awaiting-reference";
     return {
-      id: this.next(),
       state,
       owner,
       epoch: state.epoch,
@@ -1051,15 +1053,16 @@ class Coordinator {
       handoff.status.online = "unsupported-payload-shape";
       return;
     }
-    handoff.reference = {
-      id: pending.id,
+    const reference = {
+      id: this.next(),
       body: pending.body,
       owner: pending.owner,
       responses: pending.responses,
       anthropic:
         pending.anthropic && pending.oauth !== undefined ? { ...pending.anthropic, oauth: pending.oauth } : undefined,
     };
-    handoff.status.reference = pending.id;
+    handoff.reference = reference;
+    handoff.status.reference = reference.id;
     handoff.status.online = "ordinary-send-confirmed";
     if (!handoff.unavailable) handoff.status.state = "awaiting-reference";
   }
@@ -1084,15 +1087,20 @@ class Coordinator {
     }
   }
   /** Bind the native handoff snapshot to its own operation signal, never to a shared or newer reference. */
-  sideBind(state: State, messages: AgentMessage[], signal?: AbortSignal): void {
+  sideBind(state: State, messages: AgentMessage[], signal?: AbortSignal, model?: Model): void {
     const handoff = state.handoff;
-    if (!handoff.enabled || !signal || !state.session.isGeneratingHandoff || state.session.isSessionTransitioning)
-      return;
+    if (!handoff.enabled || !signal || state.session.isSessionTransitioning) return;
+    const legacy = state.session.isGeneratingHandoff;
+    const scope = typeof legacy === "boolean" ? undefined : this.handoffScope.getStore();
+    if (typeof legacy === "boolean") {
+      if (!legacy) return;
+    } else if (scope?.signal !== signal || !modelMatches(model, state.session.model)) return;
     const tail: unknown = messages[messages.length - 1];
     if (!object(tail) || tail.role !== "user" || tail.attribution !== "agent") return;
     if (
-      messages.length !== state.agent.state.messages.length + 1 ||
-      !equal(messages.slice(0, -1), state.agent.state.messages)
+      legacy === true &&
+      (messages.length !== state.agent.state.messages.length + 1 ||
+        !equal(messages.slice(0, -1), state.agent.state.messages))
     )
       return;
     if (this.sideRoots.has(signal)) {
@@ -1101,7 +1109,7 @@ class Coordinator {
     }
     this.sideRoots.set(signal, null);
     const reference = handoff.reference;
-    if (!reference) {
+    if (!reference || (scope && reference.id > scope.referenceCutoff)) {
       handoff.status.binding = "live-reference-unconfirmed";
       return;
     }
@@ -1323,7 +1331,7 @@ class Coordinator {
       if (model?.api === "openai-completions") {
         // Only an ordinary main-loop dispatch with tools supplies a reference: never a handoff window,
         // never a dispatch without a tool set to bind the reference to.
-        if (!coordinator.validSide(state) || state.session.isGeneratingHandoff || !prepared.tools?.length)
+        if (!coordinator.validSide(state) || coordinator.inHandoff(session) || !prepared.tools?.length)
           return Reflect.apply(stream, this, [model, prepared, options]);
         const observed = coordinator.sidePending(state, options?.signal);
         if (!observed) return Reflect.apply(stream, this, [model, prepared, options]);
@@ -1366,7 +1374,7 @@ class Coordinator {
           ((remoteTarget(state, model) && coordinator.valid(state)) || coordinator.validSide(state))
         ) {
           observation = [...matches][0]!;
-          if (!session.isGeneratingHandoff && prepared.tools?.length && coordinator.validSide(state)) {
+          if (!coordinator.inHandoff(session) && prepared.tools?.length && coordinator.validSide(state)) {
             const pending = coordinator.sidePending(state, options?.signal, observation.sideGeneration);
             if (pending) {
               if (model.api === "anthropic-messages") {
@@ -1518,13 +1526,33 @@ class Coordinator {
       }
     }
   }
-  /** The two handoff-only seams. A missing interface leaves this capability unavailable, not the session. */
+  inHandoff(session: AgentSession): boolean {
+    return session.isGeneratingHandoff ?? this.handoffScope.getStore() !== undefined;
+  }
+
+  /** The generator has no public session identity. Freeze the publication cutoff before it awaits credentials. */
+  observeHandoffGeneration(): Patch | undefined {
+    if (this.handoffGenerationPatch) return this.handoffGenerationPatch;
+    const prototype = SessionHandoff.prototype;
+    if (typeof nativeHandoffGeneration !== "function" || prototype.generateDocument !== nativeHandoffGeneration)
+      return undefined;
+    const coordinator = this;
+    const wrapped: typeof nativeHandoffGeneration = function (this: SessionHandoff, ...args) {
+      const signal = args[1]?.signal;
+      if (!signal) return Reflect.apply(nativeHandoffGeneration, this, args);
+      return coordinator.handoffScope.run({ signal, referenceCutoff: coordinator.sequence }, () =>
+        Reflect.apply(nativeHandoffGeneration, this, args),
+      );
+    };
+    return (this.handoffGenerationPatch = patch(prototype, "generateDocument", wrapped));
+  }
+
+  /** Missing Handoff interfaces leave this capability unavailable without affecting Remote. */
   observeSide(state: State): void {
     const { session } = state;
     if (
       typeof session.convertMessagesToLlm !== "function" ||
-      typeof session.prepareSimpleStreamOptions !== "function" ||
-      typeof session.isGeneratingHandoff !== "boolean"
+      typeof session.prepareSimpleStreamOptions !== "function"
     ) {
       this.unavailableSide(state, "session-interface");
       return;
@@ -1534,15 +1562,23 @@ class Coordinator {
       this.unavailableSide(state, "session-wrapped");
       return;
     }
+    if (typeof session.isGeneratingHandoff !== "boolean") {
+      const generationPatch = this.observeHandoffGeneration();
+      if (!generationPatch?.owned()) {
+        this.unavailableSide(state, "session-interface");
+        return;
+      }
+      state.sideOwned.push(generationPatch.owned);
+    }
     const convert = session.convertMessagesToLlm;
     const coordinator = this;
-    const wrappedConvert: typeof convert = function (this: AgentSession, messages, signal) {
+    const wrappedConvert: typeof convert = function (this: AgentSession, ...args) {
       try {
-        coordinator.sideBind(state, messages, signal);
+        coordinator.sideBind(state, ...args);
       } catch {
         state.handoff.status.binding = "binding-inspection-failed";
       }
-      return Reflect.apply(convert, this, [messages, signal]);
+      return Reflect.apply(convert, this, args);
     };
     const convertPatch = patch(session, "convertMessagesToLlm", wrappedConvert);
     state.restores.push(convertPatch.restore);
@@ -1608,6 +1644,8 @@ class Coordinator {
       for (let index = this.transport.length - 1; index >= 0; index--) this.transport[index]!.restore();
       this.transport.length = 0;
       this.anthropicPatch?.restore();
+      this.handoffGenerationPatch?.restore();
+      this.handoffScope.disable();
       this.anthropicRequest.disable();
       this.anthropicDelegate.disable();
       this.dispatch.disable();

@@ -39,6 +39,8 @@ Switching sessions or branches, compaction, cancellation, and changes to the mod
 
 OMP still generates and validates the document, applies manual focus, handles automatic entry, speculation, cancellation, retries and fallback, and commits or rejects the result. Alignment adds no command or document store and does not change manual compaction.
 
+On hosts with background Handoff, only the same session's reference confirmed before generation starts is eligible. If ordinary work replaces or clears that reference before the Handoff is sent, the request stays native. Alignment uses the generator's signal and the history snapshot it passes to conversion. Hosts that expose `isGeneratingHandoff` keep the existing binding.
+
 Insufficient shared content or changed request ownership leaves the complete request native. Later extension options remain in effect. In Chat Completions, restoring tool choice can let the model return a tool call instead of document text; OMP handles that as a native generation failure. Generation policy remains native except for the supported projection axes listed above.
 
 ## Acceptance

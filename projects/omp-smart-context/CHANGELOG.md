@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.9
+
+- Bind OMP 19 background Handoff to its generation signal and native history snapshot. Only references confirmed before generation starts are eligible. Hosts with `isGeneratingHandoff` keep the existing binding.
+
 ## 0.1.8
 
 - Discard rejected Pin user submissions so later ordinary messages with the same text stay ordinary. Preserve immediate pending feedback and newer submissions after a session switch.
