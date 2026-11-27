@@ -2,7 +2,7 @@
 
 [中文](./CHANGELOG.zh.md)
 
-## Unreleased
+## 0.1.11
 
 - Use the host selector for `/ctx-pin` on OMP `19.2.1` and the maintained older host. Labels start with the Pin ID so identical bodies stay distinguishable.
 - Document `compactionUsageEnabled=false` for native soft and Handoff usage recording on OMP `19.0.0` and `19.2.1`.

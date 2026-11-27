@@ -2,7 +2,7 @@
 
 [English](./CHANGELOG.md)
 
-## 未发布
+## 0.1.11
 
 - 在 OMP `19.2.1` 和仍维护的旧宿主上，`/ctx-pin` 使用宿主选择器。标签以 Pin 编号开头，正文相同的条目仍可区分。
 - 补充用量设置说明：在 OMP `19.0.0` 和 `19.2.1` 上使用原生 soft 和 Handoff 用量记录时，保留 `compactionUsageEnabled=false`。
