@@ -3,16 +3,31 @@
  *
  * The Host stores one sanitized fragment per running instance. `composeLine`
  * joins the visible fragments with the configured separator span and colors
- * the whole line before truncation. `renderRows` turns a composed line into
- * revision and width, and truncated from the right with pi-tui's ANSI-aware
- * `truncateToWidth` so configured-leading entries survive and a single
- * ellipsis marks the cut.
+ * the whole line before truncation. The row cache tracks revision and width.
+ * ANSI-aware truncation preserves the start of the line and marks the cut
+ * with a single ellipsis.
  */
-import { truncateToWidth, visibleWidth } from "@oh-my-pi/pi-tui";
+import * as tui from "@oh-my-pi/pi-tui";
 
 import type { ProviderFragment, ProviderSpan } from "./provider-api.ts";
 import type { SeparatorValue } from "./config.ts";
 import { SEPARATOR_TEXT } from "./config.ts";
+
+interface TextWidth {
+  visibleWidth(text: string): number;
+  truncate(text: string, width: number): string;
+}
+
+async function loadTextWidth(): Promise<TextWidth> {
+  if (typeof tui.truncateToWidth === "function" && typeof tui.visibleWidth === "function") {
+    return { truncate: tui.truncateToWidth, visibleWidth: tui.visibleWidth };
+  }
+  // Keep the literal specifier so the standalone OMP loader binds its bundled module.
+  // @ts-expect-error The locked OMP 18.13.3 development dependency has no text/width subpath.
+  return import("@oh-my-pi/pi-tui/text/width");
+}
+
+const { truncate, visibleWidth } = await loadTextWidth();
 
 /**
  * Host-side styled text runs ready for composition. Extends the public
@@ -126,8 +141,7 @@ function hasVisibleContent(text: string): boolean {
 
 /**
  * Widget row computation: zero rows while nothing is visible, one otherwise.
- * `truncateToWidth` is ANSI-aware (escape sequences survive, visible cells
- * are cut) and appends a single Unicode ellipsis when truncating.
+ * The host width helper preserves ANSI styling and marks a cut with an ellipsis.
  */
 export function renderRows(line: ComposedLine, width: number): readonly string[] {
   if (line.spans.length === 0) {
@@ -137,7 +151,7 @@ export function renderRows(line: ComposedLine, width: number): readonly string[]
   if (!hasVisibleContent(text)) {
     return [];
   }
-  return [truncateToWidth(text, width)];
+  return [truncate(text, width)];
 }
 
 /** Stateful row cache implementing the memoization contract for one widget. */

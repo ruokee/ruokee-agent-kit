@@ -99,10 +99,7 @@ export default function statusBarController(pi: ExtensionAPI): void {
     const environment: HostEnvironment = {
       hasUI: ctx.hasUI,
       setWidget(key, factory, options) {
-        // Pass the factory through: OMP calls it with the live TUI and
-        // theme exactly once at mount. The Host captures the TUI from the
-        // factory arguments and drives component-scoped repaints on it.
-        ctx.ui.setWidget(key, (tui, theme) => factory(tui, theme), options);
+        ctx.ui.setWidget(key, factory, options);
       },
       unsetWidget(key) {
         ctx.ui.setWidget(key, undefined);

@@ -10,7 +10,7 @@ Some OMP releases omit compaction requests from the session journal. Smart Conte
 
 If the installed host exposes native `compactionRequestUsage`, compensation stops automatically with `host-records-usage` to avoid double counting. This check uses the installed capability, not a version number.
 
-OMP `19.0.0` writes soft and Handoff usage through a different native path. Set `compactionUsageEnabled=false` before starting that release to avoid duplicate entries.
+OMP `19.0.0` and `19.2.1` write soft and Handoff usage through a different native path. Keep `compactionUsageEnabled=false` on those releases to avoid duplicate entries.
 
 ## Recorded requests
 
@@ -43,7 +43,7 @@ Missing sessions, ambiguous Provider/model identity, or missing host interfaces 
 
 User telemetry and callbacks retain their behavior, including child-session inheritance. When no telemetry was configured, compensation enables the host's request instrumentation with a tracer that exports nothing. This adds instrumentation work, but no content export. Ordinary-turn telemetry stays unchanged.
 
-To stop new entries, set `compactionUsageEnabled=false` and restart OMP. Other capabilities and historical usage remain.
+To stop Smart Context from writing new entries, set `compactionUsageEnabled=false` and restart OMP. Native recording, other capabilities, and historical usage remain unchanged.
 
 ## Native replacement
 

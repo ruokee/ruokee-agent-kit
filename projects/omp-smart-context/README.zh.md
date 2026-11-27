@@ -39,7 +39,7 @@ omp plugin config set @ruokee/omp-smart-context pinEnabled true
 - `compactionCacheProviderFilter`：字符串，默认 `""`。只有与当前模型的 Provider 名称精确相同时，才修复 Remote。它不选择模型或路由。空值使远端对齐不可用。
 - `compactionCacheMode`：`standard` 或 `hooks`，默认 `hooks`。选择远端对齐可复用多少已完成的请求处理结果，见[模式](./docs/remote.zh.md#模式)。
 - `handoffCacheEnabled`：布尔值，默认 `false`，独立于远端设置启用 Handoff 对齐。
-- `compactionUsageEnabled`：布尔值，默认 `true`。补齐缺失的 soft/Handoff 用量。宿主提供 `compactionRequestUsage` 时自动停用补记。使用 OMP `19.0.0` 时须将此项设为 `false`，避免重复记录。
+- `compactionUsageEnabled`：布尔值，默认 `true`。补齐缺失的 soft/Handoff 用量。宿主提供 `compactionRequestUsage` 时自动停用补记。使用 OMP `19.0.0` 和 `19.2.1` 时，将此项设为 `false`，只保留原生记账，避免重复记录。
 - `modelPromptsEnabled`：布尔值，默认 `false`，追加匹配模型的指令。关闭时不读规则文件，也不报告未使用文件的错误。
 - `pinEnabled`：布尔值，默认 `false`，启用 `/ctx-pin` 和 `ctx_pin`。关闭保留已有记录及历史。
 

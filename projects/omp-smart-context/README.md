@@ -39,7 +39,7 @@ omp plugin config set @ruokee/omp-smart-context pinEnabled true
 - `compactionCacheProviderFilter`: string, default `""`. Repair Remote only when this exactly matches the current model's Provider name. It does not select a model or route. An empty value leaves Remote alignment unavailable.
 - `compactionCacheMode`: `standard` or `hooks`, default `hooks`. Choose how much completed request handling Remote can reuse. See [Modes](./docs/remote.md#modes).
 - `handoffCacheEnabled`: boolean, default `false`. Enable Handoff alignment, independently of Remote settings.
-- `compactionUsageEnabled`: boolean, default `true`. Fill missing soft/Handoff usage. Hosts that expose `compactionRequestUsage` stop compensation automatically. Set this to `false` on OMP `19.0.0` to avoid duplicate entries.
+- `compactionUsageEnabled`: boolean, default `true`. Fill missing soft/Handoff usage. Hosts that expose `compactionRequestUsage` stop compensation automatically. On OMP `19.0.0` and `19.2.1`, set this to `false` to use native records without duplicates.
 - `modelPromptsEnabled`: boolean, default `false`. Append matching model instructions. When off, no rule files are read and no unused-file errors are reported.
 - `pinEnabled`: boolean, default `false`. Enable `/ctx-pin` and `ctx_pin`. Turning it off preserves existing records and history.
 

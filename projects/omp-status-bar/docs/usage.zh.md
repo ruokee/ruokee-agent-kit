@@ -91,6 +91,12 @@ Host 先为组合行着色，再用 ANSI 感知的宽度测量从右侧截断到
 
 Widget 是原生 statusline 的补充：Package 不注册 statusline 段，也不替换任何段。Widget 的可见性既不依赖 `statusLine.showHookStatus`，也不依赖自定义 preset 的 `status` 段。目标 OMP 版本的每个内置 Composer shape 都使用同一个 belowEditor 挂载点。
 
+### 宿主兼容性
+
+加载扩展时，若 `@oh-my-pi/pi-tui` 的包根同时导出 `truncateToWidth` 和 `visibleWidth`，`widget.ts` 就使用这两个接口。否则从 `@oh-my-pi/pi-tui/text/width` 加载 `truncate` 和 `visibleWidth`。子路径加载失败时，OMP 会报告扩展加载错误。
+
+挂载时，`host.ts` 将重绘绑定到传给 Widget 工厂的 UI 对象。该对象提供 `requestComponentRender` 时，Host 请求重绘自己的组件；否则在可用时调用 Widget 宿主的 `requestRender()`。旧宿主也有全局的 `requestRender()`，因此优先使用组件重绘接口。若两个方法都不可用，状态行会在 UI 下次渲染它时更新。
+
 ## 内置 Provider
 
 内置 ID：`total`、`input`、`cache`、`output`、`cache-hit`、`context`、`turn`。不保留旧的 `tokens` 或 `cost` ID，也不提供别名。
@@ -233,6 +239,8 @@ Provider 把固定标签 `Turn`、一个空格和数值渲染为同一个 `#87d7
 - 实时调整终端宽度后仍保持单行，并在可用列宽内截断；
 - 状态栏与 OMP 原生 status line、终端标题 spinner 和子代理卡片共存，无闪烁或布局跳动；
 - 切换会话和退出后不留下重复 Widget 或 timer。
+
+宿主适配需在 OMP 19.2.1 和 18.13.3 基线上分别检查扩展加载、`belowEditor` 挂载、宽字符截断、回答结束与第三方 Provider 发布后的实时更新，以及会话切换。下方的历史观察不覆盖此次宿主适配。
 
 OMP 18.2.3 兼容性使用组件锁定依赖与真实模型完成验证。真实 TUI 覆盖了 48 到 100 列的实时宽度调整、请求期间指标更新、会话切换、SGR 鼠标输入、子代理 Task 卡片、终端标题 spinner 帧和正常退出。验证时通过临时覆盖降低 recent-token 保留阈值，使手动 `/compact` 执行远端压缩；OMP 显示 `remote-compacted · 20K→19K`，状态栏在压缩后仍保持挂载并更新。本次无需修改运行时代码或公开 Provider 合同。
 

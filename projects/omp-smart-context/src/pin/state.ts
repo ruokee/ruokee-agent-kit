@@ -110,17 +110,6 @@ export interface PinState {
   compactionBoundary?: CompactionBoundary;
 }
 
-/**
- * One body as a single display line.
- *
- * Runs of whitespace fold into one space. Nothing is cut here: a row that has to
- * fit a width is cut where it is drawn, so the same body shows as much as the
- * row has room for. The body itself is unchanged.
- */
-export function foldBody(body: string): string {
-  return body.replace(/\s+/gu, " ").trim();
-}
-
 function totalBytes(entries: readonly PinEntryState[]): number {
   let total = 0;
   for (const entry of entries) total += byteLength(entry.body);

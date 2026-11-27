@@ -36,52 +36,25 @@ let entryIds = 0;
 /** Dialog scripting: a queued value, or a callback run when the dialog opens. */
 export type Scripted<T> = T | (() => T);
 
-/** One custom component as the fake host drives it. */
-interface FakeComponent {
-  handleInput?: (data: string) => void;
-  render: (width: number) => readonly string[];
-  invalidate?: () => void;
-}
-
-/** The component factory one custom dialog is opened with. */
-type FakeFactory = (tui: unknown, theme: unknown, keybindings: unknown, done: (value: unknown) => void) => unknown;
-
 export interface FakeUI {
   notifies: Array<{ message: string; kind: string | undefined }>;
   /** Titles the command opened a selection with. */
   selectTitles: string[];
   /** Options each selection offered, in the order the dialog showed them. */
   selectOptions: string[][];
-  /** Lines of the last render of a custom component. */
-  listLines: string[];
-  /** Lines of every render of a custom component, in order. */
-  listRenders: string[][];
-  /** Widths a custom component was rendered at, in order. */
-  listWidths: number[];
-  select: (title?: string, options?: string[]) => string | undefined;
+  select: (title: string, options: string[]) => string | undefined;
   editor: () => string | undefined;
   confirm: () => boolean | undefined;
-  custom: (factory: unknown, options?: unknown) => Promise<unknown>;
 }
 
 export function scriptedUI(script: {
   select?: Scripted<string | undefined>[];
   editor?: Scripted<string | undefined>[];
   confirm?: Scripted<boolean | undefined>[];
-  /** Keys fed to the custom component of one dialog, in the order it gets them. */
-  keys?: Scripted<string[] | undefined>[];
-  /** Width the custom component renders at, and the height the terminal reports. */
-  width?: number;
-  /** Widths of successive renders, so one dialog can be drawn at two widths. */
-  widths?: number[];
-  rows?: number;
 }): FakeUI {
   const notifies: Array<{ message: string; kind: string | undefined }> = [];
   const selectTitles: string[] = [];
   const selectOptions: string[][] = [];
-  const listLines: string[] = [];
-  const listRenders: string[][] = [];
-  const listWidths: number[] = [];
   const pull = <T>(queue: Scripted<T>[] | undefined, fallback: T): T => {
     const next = queue?.shift();
     return typeof next === "function" ? (next as () => T)() : ((next as T) ?? fallback);
@@ -90,55 +63,13 @@ export function scriptedUI(script: {
     notifies,
     selectTitles,
     selectOptions,
-    listLines,
-    listRenders,
-    listWidths,
-    select: (title?: string, options?: string[]) => {
-      if (title !== undefined) selectTitles.push(title);
-      selectOptions.push(options ?? []);
+    select: (title, options) => {
+      selectTitles.push(title);
+      selectOptions.push(options);
       return pull(script.select, undefined);
     },
     editor: () => pull(script.editor, undefined),
     confirm: () => pull(script.confirm, false),
-    // A custom dialog is opened the way the host opens it: the factory builds a
-    // component, the host hands it the keys a user presses, and the component
-    // answers once. Every render is kept, so a test can read what the list shows
-    // at the width it was given.
-    custom: (factory: unknown, _options?: unknown) => {
-      const keys: string[] = pull(script.keys, [] as string[]) ?? [];
-      const widths = script.widths ?? [];
-      const widthAt = (index: number) => widths[index] ?? script.width ?? 60;
-      const draw = (view: FakeComponent, index: number) => {
-        const width = widthAt(index);
-        const lines = [...view.render(width)];
-        listLines.splice(0, listLines.length, ...lines);
-        listRenders.push(lines);
-        listWidths.push(width);
-      };
-      return new Promise((resolve) => {
-        let settled = false;
-        const done = (value: unknown) => {
-          if (settled) return;
-          settled = true;
-          resolve(value);
-        };
-        const building = (factory as FakeFactory)({ terminal: { rows: script.rows ?? 24 } }, {}, {}, done);
-        void Promise.resolve(building).then((component) => {
-          const view = component as FakeComponent;
-          draw(view, 0);
-          let rendered = 1;
-          for (const key of keys) {
-            if (settled) break;
-            view.handleInput?.(key);
-            draw(view, rendered);
-            rendered += 1;
-          }
-          // A dialog whose keys are used up gets no answer, the way a user who
-          // leaves it open and walks away does.
-          done(undefined);
-        });
-      });
-    },
   };
 }
 
@@ -164,7 +95,6 @@ export function fakeContext(options: FakeCtxOptions): ExtensionContext {
       select: (title: string, options: string[]) => ui.select(title, options),
       editor: () => ui.editor(),
       confirm: () => ui.confirm(),
-      custom: (factory: unknown, options?: unknown) => ui.custom(factory, options),
     },
     sessionManager: {
       getBranch: () => options.journal,

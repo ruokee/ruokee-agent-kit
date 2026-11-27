@@ -10,7 +10,7 @@
 
 安装宿主提供原生 `compactionRequestUsage` 时，补记自动停止，状态为 `host-records-usage`，避免双记。检测依据是实际安装能力，不是版本号。
 
-OMP `19.0.0` 通过另一条原生路径写入 soft 和 Handoff 用量。启动该版本前，将 `compactionUsageEnabled` 设为 `false`，避免重复记录。
+OMP `19.0.0` 和 `19.2.1` 通过另一条原生路径写入 soft 和 Handoff 用量。在这两个版本上保持 `compactionUsageEnabled=false`，避免重复记录。
 
 ## 记录范围
 
@@ -43,7 +43,7 @@ OMP `19.0.0` 通过另一条原生路径写入 soft 和 Handoff 用量。启动�
 
 用户遥测及回调保留原有行为，包括子会话继承。未配置遥测时，补记通过不导出数据的 tracer 启用宿主请求埋点，会增加埋点处理，但不导出正文。普通轮次遥测不变。
 
-停止新记录时，设置 `compactionUsageEnabled=false` 后重启 OMP。其他能力和历史用量保留。
+要停止 Smart Context 补记新条目，将 `compactionUsageEnabled` 设为 `false` 后重启 OMP。原生记账、其他能力和历史用量不受影响。
 
 ## 原生替代
 

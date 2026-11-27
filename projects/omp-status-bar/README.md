@@ -49,6 +49,10 @@ Runtime imports are limited to two host packages: `@oh-my-pi/pi-coding-agent` an
 
 ## Changes
 
+### 0.4.4
+
+Adapt width measurement and widget repainting for OMP 19.2.1 while retaining the OMP 18.13.3 path. See [Host compatibility](./docs/usage.md#host-compatibility).
+
 ### 0.4.3
 
 Use `B` for billions of tokens in the status bar. For example, `1.2G` becomes `1.2B`.

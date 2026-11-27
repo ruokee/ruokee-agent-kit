@@ -27,10 +27,12 @@ function makeEnvironment(over: Partial<HostEnvironment> = {}) {
   }[] = [];
   const unsetKeys: string[] = [];
   const rendered: unknown[] = [];
-  let tui: object | undefined = {
-    marker: "tui",
+  const tui = {
     requestComponentRender: (component: unknown) => {
       rendered.push(component);
+    },
+    requestRender() {
+      throw new Error("legacy widgets should request a component repaint");
     },
   };
   let theme: WidgetTheme = { fg: (color: string, text: string) => (color === "dim" ? `\x1b[2m${text}\x1b[22m` : text) };

@@ -6,10 +6,10 @@
  * emit events with a fake extension context, and assert the observable
  * contract:
  *
- * - the widget mounts through `setWidget` with the real `(tui, theme)`
- *   factory pair and `belowEditor` placement;
+ * - the widget mounts through `setWidget` with the factory's widget UI and
+ *   theme and `belowEditor` placement;
  * - sampler ticks drive both the token metrics and the context provider and
- *   repaint through the captured TUI instance;
+ *   request a repaint from the widget UI supplied at mount;
  * - headless sessions read no config and mount nothing;
  * - shutdown runs the Host teardown first (stop providers, clear the shared
  *   sampler interval, unset the widget) and unbinds the session sources
@@ -167,8 +167,8 @@ class ExtensionHarness {
     await factory(omp as never);
   }
 
-  /** Mount the widget exactly the way OMP would: factory(realTui, realTheme). */
-  mountWidget(): unknown {
+  /** Mount the widget with the widget UI and theme supplied by OMP. */
+  mountWidget(ui?: unknown): unknown {
     const factoryFn = this.widgetFactories.at(-1);
     if (factoryFn === undefined) {
       throw new Error("no widget factory was registered");
@@ -181,7 +181,7 @@ class ExtensionHarness {
     const theme = {
       fg: (color: string, text: string) => (color === "dim" ? `\x1b[2m${text}\x1b[22m` : text),
     };
-    return factoryFn(tui, theme);
+    return factoryFn(ui ?? tui, theme);
   }
 
   async emitStart(): Promise<void> {
@@ -267,7 +267,7 @@ describe("extension entry lifecycle", () => {
     }
   });
 
-  test("fake-timer ticks update metrics and repaint through the captured tui", async () => {
+  test.each([["legacy"], ["modern"]] as const)("sampler ticks repaint through the %s widget UI", async (mode) => {
     resetProviderRegistryForTests();
     resetSnapshotStoreForTests();
     const h = new ExtensionHarness("version: 1\nstatuses:\n  - id: context\n  - id: total\n");
@@ -275,13 +275,17 @@ describe("extension entry lifecycle", () => {
       await h.activate();
       await h.emitStart();
       expect(h.widgetFactories.length).toBe(1);
-      const component = h.mountWidget() as { render: (width: number) => string[] };
+      const widgetUi = {
+        paints: 0,
+        requestRender() {
+          this.paints++;
+        },
+      };
+      const component = h.mountWidget(mode === "modern" ? widgetUi : undefined) as { render(width: number): string[] };
       expect(component.render(120).join("")).toContain("ctx 42%");
       h.repaints.length = 0;
       h.setMetrics(90, 45_000);
-      // Drive the real OMP-managed interval callbacks: both the token
-      // metrics and the context line refresh, and the repaint goes through
-      // the tui captured at mount.
+      // Drive the OMP-managed interval callbacks to update both metrics.
       for (const record of h.intervals) {
         record.callback();
       }
@@ -290,7 +294,12 @@ describe("extension entry lifecycle", () => {
       expect(line).toContain("ctx 90%");
       expect(line).toContain("\u{F0068}");
       expect(line).toContain("45K");
-      expect(h.repaints.length).toBeGreaterThan(0);
+      expect(h.widgetFactories).toHaveLength(1);
+      if (mode === "modern") {
+        expect(widgetUi.paints).toBeGreaterThan(0);
+      } else {
+        expect(h.repaints).toContain(component);
+      }
     } finally {
       await h.emitShutdown();
       h.dispose();

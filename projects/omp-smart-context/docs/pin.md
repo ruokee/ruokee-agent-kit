@@ -12,7 +12,7 @@ Remove the old standalone Pin registration and any manual path loading it before
 
 ## User command
 
-- `/ctx-pin` opens the current branch's entry list. Choose add, an existing entry, or close. Rows show `#<id>` and a shortened body preview in the host theme.
+- `/ctx-pin` opens the current branch's Pin list in the host selector. Choose Add a new pin, an existing entry, or Close. Each entry starts with its `#<id>` and a one-line body preview. On long lists, type to search by `#<id>` or preview text. If the local terminal becomes narrower while the list is open, the list reopens at the new width and may clear your search.
 - `/ctx-pin add <body>` submits the text after `add` and one separating space. All following whitespace and characters are preserved; no shell quoting or unescaping is performed.
 - An unknown subcommand or missing body displays usage without sending a message.
 

@@ -111,16 +111,12 @@ export async function runPinCommand(env: PinEnvironment, ctx: ExtensionCommandCo
       return;
     }
     const state = listing.state;
-    // Creating is offered first, the entries follow in creation order, and
-    // closing the list stays last. The answer is the number a row shows, so a
-    // body that two entries share, or one the row had to cut short, still picks
-    // the entry the row named.
     const picked = await selectEntry(
       ctx,
       state,
       `Pinned text (${state.usedBytes} of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes)`,
     );
-    if (picked === undefined || picked.kind === "close") return;
+    if (picked === undefined) return;
     if (!observationHolds(env, observed)) {
       ctx.ui.notify(SESSION_CHANGED_TEXT, "warning");
       return;
@@ -134,7 +130,6 @@ export async function runPinCommand(env: PinEnvironment, ctx: ExtensionCommandCo
       continue;
     }
 
-    if (picked.entryId === undefined) continue;
     if (await manageEntry(env, ctx, state, picked.entryId, observed)) return;
   }
 }

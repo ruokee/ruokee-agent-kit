@@ -85,11 +85,14 @@ export type AgentDirResolver = () => string;
 /** Joins path segments; injectable so tests stay platform-stable. */
 export type PathJoiner = (...segments: string[]) => string;
 
-/**
- * Widget factory the Host hands to OMP. OMP calls it with the live TUI and
- * theme exactly once when the widget mounts.
- */
-export type WidgetFactory = (tui: unknown, theme: WidgetTheme) => StatusBarWidgetComponent;
+/** Repaint capabilities of the object passed to the widget factory. */
+interface WidgetUi {
+  requestComponentRender?(component: StatusBarWidgetComponent): void;
+  requestRender?(): void;
+}
+
+/** OMP calls the factory with the live widget UI and theme when it mounts. */
+export type WidgetFactory = (ui: WidgetUi, theme: WidgetTheme) => StatusBarWidgetComponent;
 
 export interface HostOptions {
   environment: HostEnvironment;
@@ -251,11 +254,8 @@ export class StatusBarHost {
    * the widget factory runs. Already contains the theme's color codes.
    */
   #separatorText: string | undefined = undefined;
-  /**
-   * TUI instance captured from the real `setWidget` factory; fragment
-   * updates request component-scoped repaints on exactly this instance.
-   */
-  #tui: unknown = undefined;
+  /** Repaint callback bound to the UI and component supplied at mount. */
+  #requestWidgetRender: (() => void) | undefined;
   /** Widget component while mounted; undefined headless or before first mount. */
   #widget: StatusBarWidgetComponent | undefined;
   /**
@@ -464,7 +464,7 @@ export class StatusBarHost {
     // actual unmount have no visible component to reach.
     this.#widget = undefined;
     this.#separatorText = undefined;
-    this.#tui = undefined;
+    this.#requestWidgetRender = undefined;
     // Release this Host's sampler sink, but only if it is still ours: the
     // store may have been re-bound by a successor session.
     const store = getSnapshotStore();
@@ -654,11 +654,9 @@ export class StatusBarHost {
 
   /**
    * Register the widget once for the session; later calls are no-ops. OMP
-   * invokes the factory with the live TUI and theme when it actually mounts
-   * the component: the theme themes the separator through its public `fg`
-   * channel, and the TUI instance is captured so fragment updates can
-   * request component-scoped repaints. Returns whether a registration is
-   * in place: true when it already was, or when setWidget returned; false
+   * invokes the factory with the live widget UI and theme. The factory binds
+   * repainting to that view and uses the theme's public `fg` channel for the
+   * separator. Returns true once setWidget has returned successfully and false
    * when the environment has no UI or refused the registration — there is
    * no retry within a session, and a false makes the caller tear the
    * session down.
@@ -678,14 +676,16 @@ export class StatusBarHost {
     try {
       this.#environment.setWidget(
         WIDGET_KEY,
-        (tui, theme) => {
+        (ui, theme) => {
           const component = createStatusBarWidget();
           // The separator is themed through OMP's public `fg` channel, which
           // renders the native color mode (24-bit, 256, 16, or none).
           host.#separatorText = theme.fg("dim", SEPARATOR_TEXT[this.#separator]);
-          // Captured from the real OMP TUI: later fragment updates request a
-          // component-scoped repaint on exactly this instance.
-          host.#tui = tui;
+          // The legacy TUI also has a global requestRender. Prefer its scoped call.
+          host.#requestWidgetRender =
+            typeof ui.requestComponentRender === "function"
+              ? ui.requestComponentRender.bind(ui, component)
+              : ui.requestRender?.bind(ui);
           host.#widget = component;
           // Initialize with the current content so early publications show up.
           component.setLine(host.#composedLine());
@@ -712,9 +712,8 @@ export class StatusBarHost {
   }
 
   /**
-   * Recompose and push the line into the component, then request a
-   * component-scoped render on the TUI captured at mount. A fragment update
-   * never re-mounts the widget.
+   * Recompose and push the line into the component, then request a repaint
+   * from the UI captured at mount. A fragment update never remounts the widget.
    */
   #refreshWidget(): void {
     if (this.#widget === undefined) {
@@ -722,9 +721,7 @@ export class StatusBarHost {
     }
     const line = this.#composedLine();
     this.#widget.setLine(line);
-    (this.#tui as { requestComponentRender?: (component: unknown) => void } | undefined)?.requestComponentRender?.(
-      this.#widget,
-    );
+    this.#requestWidgetRender?.();
   }
 
   /** Force-clear timers a provider instance leaked and never cleared. */

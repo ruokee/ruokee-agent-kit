@@ -91,6 +91,12 @@ The Host colors the composed line first, then truncates it from the right to the
 
 The widget supplements the native statusline: the package registers no statusline segment and replaces none. Widget visibility depends on neither `statusLine.showHookStatus` nor a custom preset's `status` segment. Every built-in Composer shape of the target OMP version uses the same belowEditor mount point.
 
+### Host compatibility
+
+At extension load, `widget.ts` uses the `@oh-my-pi/pi-tui` root exports when both `truncateToWidth` and `visibleWidth` are present. Otherwise it loads `truncate` and `visibleWidth` from `@oh-my-pi/pi-tui/text/width`. A failure to load that subpath surfaces as an extension load error.
+
+At mount, `host.ts` binds repainting to the UI object passed to the widget factory. When that object provides `requestComponentRender`, the Host requests a repaint for its own component. Otherwise it calls the widget host's `requestRender()` when available. Older hosts also expose a global `requestRender()`, so the component-specific method takes priority. If neither method is present, the row still updates when the UI next renders it.
+
 ## Builtin providers
 
 Builtin ids: `total`, `input`, `cache`, `output`, `cache-hit`, `context`, `turn`. No legacy `tokens` or `cost` ids and no aliases.
@@ -233,6 +239,8 @@ The automated suite runs headless and cannot prove terminal layout. Before a rel
 - the row survives live width changes and truncates within the available columns;
 - the row coexists with OMP's native status line, terminal-title spinner, and subagent cards without flicker or layout shifts;
 - session switches and shutdowns leave no duplicate widget or timer behind.
+
+For the host adapter, exercise startup, `belowEditor` placement, wide-character truncation, live updates after a response and a third-party Provider publish, and session switching in both OMP 19.2.1 and the 18.13.3 baseline. The historical observations below do not cover this adapter change.
 
 OMP 18.2.3 compatibility was validated with the component's locked dependencies and a real model. The TUI run exercised live terminal widths from 48 to 100 columns, request-time metric updates, a session switch, SGR mouse input, a subagent task card, terminal-title spinner frames, and clean shutdown. A temporary validation override lowered the recent-token cutoff so manual `/compact` exercised remote compaction; OMP reported `remote-compacted · 20K→19K`, and the row remained mounted and updated afterward. The existing runtime code and public provider contract required no change.
 

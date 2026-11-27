@@ -40,7 +40,7 @@
       "compactionUsageEnabled": {
         "type": "boolean",
         "default": true,
-        "description": "Record missing soft and Handoff usage. Stops automatically with the compactionRequestUsage export. Set false on OMP 19.0.0 to avoid duplicate entries. Restart to apply."
+        "description": "Record missing soft and Handoff usage. Stops automatically with the compactionRequestUsage export. Set false on OMP 19.0.0 and 19.2.1 to use native records without duplicates. Restart to apply."
       },
       "modelPromptsEnabled": {
         "type": "boolean",

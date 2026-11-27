@@ -2,6 +2,11 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## Unreleased
+
+- Use the host selector for `/ctx-pin` on OMP `19.2.1` and the maintained older host. Labels start with the Pin ID so identical bodies stay distinguishable.
+- Document `compactionUsageEnabled=false` for native soft and Handoff usage recording on OMP `19.0.0` and `19.2.1`.
+
 ## 0.1.10
 
 - Show active-window tokens and recorded cost in `/smart-context`. Include late compaction usage by its request's original parent. The report stays available when usage compensation is off.

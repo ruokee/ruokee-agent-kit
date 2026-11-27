@@ -6,23 +6,12 @@ import { MAX_BRANCH_BYTES, MAX_ENTRY_BYTES } from "../../src/pin/limits.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE } from "../../src/pin/record.ts";
 import { PENDING_LOST_TEXT } from "../../src/pin/receipt.ts";
 import { replay } from "../../src/pin/state.ts";
-import {
-  callTool,
-  cancelRow,
-  consume,
-  endRun,
-  pickRow,
-  recordsOf,
-  replacementOf,
-  resultsOf,
-  runAndConsume,
-  runCommand,
-} from "./drive.ts";
+import { callTool, consume, endRun, recordsOf, replacementOf, resultsOf, runAndConsume, runCommand } from "./drive.ts";
 import { type FakeHost, enablePin, fakeHost, scriptedUI } from "./host.ts";
 
 /** A host whose dialogs confirm one create of this body and then close. */
 function creatingHost(body: string): FakeHost {
-  return fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: [body] }) });
+  return fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: [body] }) });
 }
 
 /** Messages whose text carries one body, in whichever shape the host stores it. */
@@ -137,7 +126,7 @@ describe("a request that consumes a user operation", () => {
     // run is, reads the result the user has already seen.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -172,7 +161,7 @@ describe("a request that consumes a user operation", () => {
     // reach the model in this request.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -242,7 +231,7 @@ describe("a request that consumes a user operation", () => {
     // there instead of writing the same text a second time.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -298,7 +287,7 @@ describe("a request that consumes a user operation", () => {
     // request reads no result, so the operation is answered here again.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -318,7 +307,7 @@ describe("a request that consumes a user operation", () => {
     // and told to the user once, not once per request.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -354,7 +343,7 @@ describe("a request that consumes a user operation", () => {
     // only until the branch holds it.
     const host = fakeHost({
       offerDeliveredMessages: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
 
@@ -373,7 +362,7 @@ describe("a request that consumes a user operation", () => {
     // the host still holds the message when the user moves on.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runAndConsume(host);
@@ -392,7 +381,7 @@ describe("a request that consumes a user operation", () => {
     const host = fakeHost({
       persistDeliveries: false,
       ui: scriptedUI({
-        keys: Array.from({ length: rounds }, () => pickRow(0)),
+        select: Array.from({ length: rounds }, () => "Add a new pin"),
         editor: Array.from({ length: rounds }, (_, index) => `body-${index}`),
       }),
     });
@@ -431,7 +420,7 @@ describe("a request that consumes a user operation", () => {
   });
 
   test("applies nothing for a message whose text the user edited", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runCommand(host);
 
@@ -447,7 +436,7 @@ describe("a request that consumes a user operation", () => {
   });
 
   test("answers the message that carries the text this process handed over", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runCommand(host);
 
@@ -493,7 +482,7 @@ describe("a request that consumes a user operation", () => {
     // for it, so that request is the only place the write appears.
     const host = fakeHost({
       persistSubmissions: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
 
@@ -529,7 +518,7 @@ describe("a request that consumes a user operation", () => {
     // prefix does not move as the run grows.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -592,7 +581,7 @@ describe("a request that consumes a user operation", () => {
 
   test("applies the operations of one request in the order its messages hold them", async () => {
     const host = fakeHost({
-      ui: scriptedUI({ keys: [pickRow(0), pickRow(0)], editor: ["maple", "spruce"] }),
+      ui: scriptedUI({ select: ["Add a new pin", "Add a new pin"], editor: ["maple", "spruce"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -615,8 +604,7 @@ describe("a request that consumes a user operation", () => {
     let entryId = 0;
     host = fakeHost({
       ui: scriptedUI({
-        keys: [pickRow(0), pickRow(1)],
-        select: ["Edit"],
+        select: ["Add a new pin", "#1 maple", "Edit"],
         editor: [
           "maple",
           () => {
@@ -660,7 +648,7 @@ describe("a request that consumes a user operation", () => {
     let session = "session-1";
     const host = fakeHost({
       sessionId: () => session,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -723,8 +711,7 @@ describe("a request that consumes a user operation", () => {
     let entryId = 0;
     host = fakeHost({
       ui: scriptedUI({
-        keys: [pickRow(0), pickRow(1)],
-        select: ["Edit"],
+        select: ["Add a new pin", "#1 maple", "Edit"],
         editor: ["maple", "spruce"],
       }),
     });
@@ -824,8 +811,7 @@ describe("an operation that was refused", () => {
     let host: FakeHost;
     host = fakeHost({
       ui: scriptedUI({
-        keys: [pickRow(0), pickRow(1)],
-        select: ["Edit"],
+        select: ["Add a new pin", "#1 maple", "Edit"],
         editor: ["maple", "maple"],
       }),
     });
@@ -859,7 +845,10 @@ describe("the message one confirmation is consumed by", () => {
     // Text the branch already carries reads exactly like the write the command
     // submits, and a request that takes no new message cannot consume the
     // confirmation: nothing is applied and nothing is reported.
-    const host = fakeHost({ persistSubmissions: false, ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({
+      persistSubmissions: false,
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
+    });
     enablePin(host);
     host.push({
       id: "j-history",
@@ -887,7 +876,7 @@ describe("the message one confirmation is consumed by", () => {
     // The host runs other text in the place of the confirmation, so the
     // confirmation is left behind: a message the user types later, however
     // exactly it reads, is not the operation the user confirmed.
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["old draft"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["old draft"] }) });
     enablePin(host);
     await runCommand(host);
 
@@ -916,7 +905,7 @@ describe("the message one confirmation is consumed by", () => {
     // consumed rather than at the tail the host moved it to.
     const host = fakeHost({
       persistDeliveries: false,
-      ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }),
+      ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }),
     });
     enablePin(host);
     await runCommand(host);
@@ -1031,7 +1020,7 @@ describe("the message one confirmation is consumed by", () => {
 describe("the order one request expresses the changes in", () => {
   test("writes the change an earlier operation missed before the update that supersedes it", async () => {
     let host: FakeHost;
-    host = fakeHost({ ui: scriptedUI({ keys: [pickRow(1), cancelRow], select: ["Edit"], editor: ["new-body"] }) });
+    host = fakeHost({ ui: scriptedUI({ select: ["#1 old-body", "Edit", undefined], editor: ["new-body"] }) });
     enablePin(host);
 
     // The Agent's create is accepted while its change message never arrives.
@@ -1062,7 +1051,7 @@ describe("the order one request expresses the changes in", () => {
 
   test("writes a missed create before the delete message the user sent for it", async () => {
     let host: FakeHost;
-    host = fakeHost({ ui: scriptedUI({ keys: [pickRow(1)], select: ["Unpin"], confirm: [true] }) });
+    host = fakeHost({ ui: scriptedUI({ select: ["#1 old-body", "Unpin"], confirm: [true] }) });
     enablePin(host);
 
     // The Agent's create is accepted while its change message never arrives.

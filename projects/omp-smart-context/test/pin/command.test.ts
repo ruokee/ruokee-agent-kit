@@ -1,15 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { COMMAND_NAME, SESSION_CHANGED_TEXT, USAGE_TEXT } from "../../src/pin/command.ts";
+import { SESSION_CHANGED_TEXT, USAGE_TEXT } from "../../src/pin/command.ts";
 import { OUTCOME_TYPE } from "../../src/pin/delivery.ts";
 import { MAX_BRANCH_BYTES_LABEL } from "../../src/pin/limits.ts";
 import { PERSISTENCE_NOTE, pendingText } from "../../src/pin/receipt.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE } from "../../src/pin/record.ts";
 import { replay } from "../../src/pin/state.ts";
-import { pinRows } from "../../src/pin/ui.ts";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
 
-import { cancelRow, consume, endRun, pickRow, recordsOf, runAndConsume, runCommand } from "./drive.ts";
-import { type FakeHost, enablePin, fakeContext, fakeHost, scriptedUI } from "./host.ts";
+import { consume, endRun, recordsOf, runAndConsume, runCommand } from "./drive.ts";
+import { type FakeHost, enablePin, fakeHost, scriptedUI } from "./host.ts";
 
 /** One stored record of a branch, as the journal holds it. */
 function stored(entryId: number, body: string, id: string, operationId = entryId) {
@@ -36,7 +34,7 @@ function receipts(host: FakeHost) {
 
 describe("the ctx-pin command", () => {
   test("writes nothing when the first dialog is cancelled", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: [undefined] }) });
     enablePin(host);
 
     await runCommand(host);
@@ -48,7 +46,7 @@ describe("the ctx-pin command", () => {
   });
 
   test("creates an entry from the editor and reports the receipt", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
 
     await runCommand(host);
@@ -69,7 +67,7 @@ describe("the ctx-pin command", () => {
   });
 
   test("writes nothing when the create dialog is cancelled", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: [undefined] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: [undefined] }) });
     enablePin(host);
 
     await runCommand(host);
@@ -79,13 +77,13 @@ describe("the ctx-pin command", () => {
   });
 
   test("shows one entry's body without changing anything", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
 
     const host2 = fakeHost({
       journal: host.journal,
-      ui: scriptedUI({ keys: [pickRow(1), cancelRow], select: ["View"] }),
+      ui: scriptedUI({ select: ["#1 maple", "View", "Close"] }),
     });
     enablePin(host2);
     await runCommand(host2);
@@ -96,13 +94,13 @@ describe("the ctx-pin command", () => {
   });
 
   test("replaces a body the user edits in the dialog", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
 
     const host2 = fakeHost({
       journal: host.journal,
-      ui: scriptedUI({ keys: [pickRow(1)], select: ["Edit"], editor: ["spruce"] }),
+      ui: scriptedUI({ select: ["#1 maple", "Edit"], editor: ["spruce"] }),
     });
     enablePin(host2);
     await runAndConsume(host2);
@@ -115,7 +113,7 @@ describe("the ctx-pin command", () => {
   });
 
   test("applies a body whose revision moved while the dialog was open", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
     const created = host.appended[0]?.data;
@@ -133,8 +131,7 @@ describe("the ctx-pin command", () => {
     const host2 = fakeHost({
       journal: host.journal,
       ui: scriptedUI({
-        keys: [pickRow(1)],
-        select: ["Edit"],
+        select: [`#${entryId} maple`, "Edit"],
         editor: [
           () => {
             // Another writer advances the revision while the dialog is open.
@@ -182,7 +179,7 @@ describe("the ctx-pin command", () => {
     const host = fakeHost({
       sessionId: () => session,
       ui: scriptedUI({
-        keys: [pickRow(0)],
+        select: ["Add a new pin"],
         editor: [
           () => {
             session = "session-2";
@@ -201,14 +198,14 @@ describe("the ctx-pin command", () => {
   });
 
   test("leaves the journal untouched when the entry leaves the branch", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
 
     const moved = fakeHost({
       journal: host.journal,
       ui: scriptedUI({
-        keys: [pickRow(0)],
+        select: ["Add a new pin"],
         editor: [
           () => {
             // A branch switch replaces the entries the dialog started from.
@@ -230,7 +227,7 @@ describe("the ctx-pin command", () => {
   test("leaves the journal untouched when the branch moves under a dialog", async () => {
     const host = fakeHost({
       ui: scriptedUI({
-        keys: [pickRow(0)],
+        select: ["Add a new pin"],
         editor: [
           () => {
             // The user moves to another branch while the editor is open; the
@@ -254,12 +251,12 @@ describe("the ctx-pin command", () => {
     let editorOpened = false;
     const host = fakeHost({
       ui: scriptedUI({
-        keys: [
+        select: [
           () => {
             // The branch changes before the row is answered, so the answer must
             // not lead to a dialog or a write on the branch it named.
             host.emit("session_branch", { type: "session_branch" });
-            return pickRow(0);
+            return "Add a new pin";
           },
         ],
         editor: [
@@ -284,7 +281,7 @@ describe("the ctx-pin command", () => {
     // A branch with no entry leaves nothing to compare, so the branch counter
     // the extension records when the message is submitted is what tells the
     // consuming request that the branch changed.
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
 
     await runCommand(host);
@@ -303,7 +300,7 @@ describe("the ctx-pin command", () => {
     // that entry alone would accept the write; the branch counter does not.
     const host = fakeHost({
       ui: scriptedUI({
-        keys: [pickRow(0), pickRow(0)],
+        select: ["Add a new pin", "Add a new pin"],
         editor: ["maple", "spruce"],
       }),
     });
@@ -323,13 +320,13 @@ describe("the ctx-pin command", () => {
   });
 
   test("unpins only after the confirmation", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
 
     const cancelled = fakeHost({
       journal: [...host.journal],
-      ui: scriptedUI({ keys: [pickRow(1)], select: ["Unpin"], confirm: [false] }),
+      ui: scriptedUI({ select: ["#1 maple", "Unpin"], confirm: [false] }),
     });
     enablePin(cancelled);
     await runCommand(cancelled);
@@ -338,7 +335,7 @@ describe("the ctx-pin command", () => {
 
     const confirmed = fakeHost({
       journal: [...host.journal],
-      ui: scriptedUI({ keys: [pickRow(1)], select: ["Unpin"], confirm: [true] }),
+      ui: scriptedUI({ select: ["#1 maple", "Unpin"], confirm: [true] }),
     });
     enablePin(confirmed);
     await runAndConsume(confirmed);
@@ -347,7 +344,7 @@ describe("the ctx-pin command", () => {
   });
 
   test("reports an unusable range instead of offering to edit it", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [pickRow(0)], editor: ["maple"] }) });
+    const host = fakeHost({ ui: scriptedUI({ select: ["Add a new pin"], editor: ["maple"] }) });
     enablePin(host);
     await runAndConsume(host);
 
@@ -362,7 +359,7 @@ describe("the ctx-pin command", () => {
   });
 
   test("says so when the host has no interactive interface", async () => {
-    const host = fakeHost({ hasUI: false, ui: scriptedUI({ keys: [pickRow(0)] }) });
+    const host = fakeHost({ hasUI: false, ui: scriptedUI({ select: ["Add a new pin"] }) });
     enablePin(host);
 
     await runCommand(host);
@@ -373,159 +370,73 @@ describe("the ctx-pin command", () => {
   });
 
   test("shows the current usage against the branch limit", async () => {
-    const host = fakeHost({ ui: scriptedUI({ keys: [] }) });
+    const host = fakeHost();
     enablePin(host);
 
     await runCommand(host);
 
-    expect(host.ui.listLines[0]).toContain(`0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes`);
+    expect(host.ui.selectTitles[0]).toContain(`0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes`);
   });
 });
 
-describe("command registration", () => {
-  test("numbers each row with the entry it names and folds its body", () => {
-    const state = replay([stored(1, "  a   body\n\nwith  gaps  ", "j-1"), stored(2, "b", "j-2")]);
+describe("the ctx-pin list", () => {
+  test("offers creating first, the numbered entries in creation order, and closing last", async () => {
+    const host = fakeHost({
+      journal: [stored(2, "second body", "j-2"), stored(1, "  first   body\n\nwith  gaps  ", "j-1")],
+      ui: scriptedUI({ select: ["Close"] }),
+    });
+    enablePin(host);
 
-    expect(pinRows(state)).toEqual([
-      { value: "add", label: "Add a new pin" },
-      { value: "1", icon: "#1", label: "a body with gaps" },
-      { value: "2", icon: "#2", label: "b" },
-      { value: "close", label: "Close" },
+    await runCommand(host);
+
+    expect(host.ui.selectOptions).toEqual([["Add a new pin", "#2 second body", "#1 first body with gaps", "Close"]]);
+  });
+
+  test("selects the numbered entry after shrinking a list with identical previews", async () => {
+    const prefix = "中文测试语e\u0301";
+    const body = `  ${prefix}${"🙂".repeat(80)}\n\nwith  gaps  `;
+    const preview = `${prefix}…`;
+    const host = fakeHost({
+      journal: [stored(1, body, "j-1"), stored(2, body, "j-2")],
+      ui: scriptedUI({ select: [undefined, `#2 ${preview}`, "Edit"], editor: ["spruce"] }),
+    });
+    enablePin(host);
+
+    const { stdout } = process;
+    const originalColumns = stdout.columns;
+    const resizeListeners = stdout.listenerCount("resize");
+    const select = host.ctx.ui.select;
+    host.ctx.ui.select = async (title, options, dialogOptions) => {
+      const answer = select(title, options, dialogOptions);
+      if (host.ui.selectOptions.length === 1) {
+        stdout.columns = 25;
+        stdout.emit("resize");
+        expect(dialogOptions?.signal?.aborted).toBe(true);
+      }
+      return answer;
+    };
+    stdout.columns = 80;
+    try {
+      await runCommand(host);
+    } finally {
+      stdout.columns = originalColumns;
+    }
+
+    expect(stdout.listenerCount("resize")).toBe(resizeListeners);
+    expect(host.ui.selectOptions[0]?.[2]).toContain(`#2 ${prefix}🙂`);
+    expect(host.ui.selectOptions[1]).toEqual(["Add a new pin", `#1 ${preview}`, `#2 ${preview}`, "Close"]);
+    expect(host.ui.selectTitles[2]).toBe("Entry #2 (revision 1)");
+    expect(host.submitted).toHaveLength(1);
+    expect(host.appended).toEqual([]);
+
+    consume(host);
+
+    expect(host.appended).toHaveLength(1);
+    expect(host.appended[0]?.data).toMatchObject({ action: "update", entryId: 2, body: "spruce", revision: 2 });
+    expect(replay(host.journal).entries).toMatchObject([
+      { entryId: 1, body },
+      { entryId: 2, body: "spruce" },
     ]);
-  });
-
-  test("leaves the body of a row whole, for the width it is drawn at to cut", () => {
-    const emoji = "🙂".repeat(80);
-    const state = replay([stored(1, emoji, "j-1")]);
-    const row = pinRows(state)[1];
-
-    // Nothing is dropped before the row is drawn, so a wide terminal shows the
-    // body that a narrow one cuts.
-    expect(row?.label).toBe(emoji);
-    expect(row?.icon).toBe("#1");
-  });
-
-  test("cuts the body to the width of the terminal it is drawn at", async () => {
-    const body = "first body that runs past the narrow terminal and keeps running";
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ width: 24, keys: [pickRow(1), cancelRow] }),
-    });
-    enablePin(host);
-    host.push(stored(1, body, "j-1") as never);
-
-    await runCommand(host);
-
-    // The title comes first, then the rows: creating, the entry, closing.
-    const rows = host.ui.listLines;
-    expect(rows[0]).toContain("Pinned text (");
-    expect(rows[1]).toBe("     Add a new pin");
-    expect(rows[2]?.startsWith("> #1 first body")).toBe(true);
-    // The row is cut, not rearranged: what it shows is the start of the body.
-    expect(rows[2]).not.toBe(`> #1 ${body}`);
-    expect(rows[2]?.endsWith("…")).toBe(true);
-    expect(rows[3]).toBe("     Close");
-    // Every row fits the width it was rendered at.
-    for (const line of rows) expect([...line].length).toBeLessThanOrEqual(24);
-  });
-
-  test("shows the whole body when the terminal is wide enough", async () => {
-    const body = "first body that runs past the narrow terminal and keeps running";
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ width: 90, keys: [pickRow(1), cancelRow] }),
-    });
-    enablePin(host);
-    host.push(stored(1, body, "j-1") as never);
-
-    await runCommand(host);
-
-    const rows = host.ui.listLines;
-    expect(rows[0]).toContain(`of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes`);
-    expect(rows[1]).toBe("     Add a new pin");
-    expect(rows[2]).toBe(`> #1 ${body}`);
-  });
-
-  test("shows more of the body when the terminal grows, keeping the number", async () => {
-    const body = "a body long enough that a narrow terminal cuts it and a wide one shows it whole";
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ widths: [32, 120], keys: [cancelRow] }),
-    });
-    enablePin(host);
-    host.push(stored(1, body, "j-1") as never);
-
-    await runCommand(host);
-
-    const narrow = host.ui.listRenders[0] ?? [];
-    const wide = host.ui.listRenders[1] ?? [];
-    const entryRow = (rows: string[]) => rows.find((row) => row.includes("a body long enough")) ?? "";
-
-    // A narrow row shows the body prefix followed by the truncation marker.
-    const narrowRow = entryRow(narrow);
-    const narrowBody = narrowRow.slice("  #1 ".length);
-    expect(narrowRow.startsWith("  #1 a body long enough")).toBe(true);
-    expect(narrowBody.endsWith("…")).toBe(true);
-    expect(body.startsWith(narrowBody.slice(0, -1))).toBe(true);
-    expect(narrowBody.length).toBeLessThan(body.length);
-    for (const line of narrow) expect(visibleWidth(line)).toBeLessThanOrEqual(32);
-    // The next render is drawn at the width the terminal now has, and the same
-    // body reads whole with the number still in front of it.
-    expect(entryRow(wide)).toBe(`  #1 ${body}`);
-    expect(host.ui.listWidths).toEqual([32, 120]);
-  });
-
-  test("cuts a wide body by the columns it is drawn in", async () => {
-    const body = "报告使用简体中文，交付文件为中文材料，条目正文逐字保留";
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ width: 30, keys: [cancelRow] }),
-    });
-    enablePin(host);
-    host.push(stored(1, body, "j-1") as never);
-
-    await runCommand(host);
-
-    const row = host.ui.listLines.find((line) => line.includes("报告")) ?? "";
-    expect(row.startsWith("  #1 报告使用简体中文")).toBe(true);
-    expect(visibleWidth(row)).toBeLessThanOrEqual(30);
-    expect(row).not.toBe(`  #1 ${body}`);
-  });
-
-  test("aligns the numbers of entries that leave gaps", async () => {
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ width: 40, keys: [cancelRow] }),
-    });
-    enablePin(host);
-    host.push(stored(1, "first body", "j-1") as never);
-    host.push(stored(12, "twelfth body", "j-2") as never);
-
-    await runCommand(host);
-
-    const rows = host.ui.listLines;
-    const first = rows.find((row) => row.includes("first body")) ?? "";
-    const twelfth = rows.find((row) => row.includes("twelfth body")) ?? "";
-    // The numbers stand in one column, so the bodies start together even though
-    // the ids have different lengths.
-    expect(first.indexOf("first body")).toBe(twelfth.indexOf("twelfth body"));
-    expect(twelfth.startsWith("  #12 ")).toBe(true);
-  });
-
-  test("filters the list by what the user types and selects the entry it names", async () => {
-    const host = fakeHost({
-      journal: [] as never[],
-      ui: scriptedUI({ width: 40, rows: 8, keys: [["spr", ...pickRow(0)]] }),
-    });
-    enablePin(host);
-    host.push(stored(1, "maple body", "j-1") as never);
-    host.push(stored(2, "spruce body", "j-2") as never);
-
-    await runCommand(host);
-
-    expect(host.ui.listLines.some((row) => row.includes("Search: spr"))).toBe(true);
-    // The chosen row is the entry itself, addressed by its number.
-    expect(host.ui.selectTitles.some((title) => title.startsWith("Entry #2"))).toBe(true);
   });
 });
 
@@ -580,21 +491,5 @@ describe("the inline add form", () => {
     expect(host.submitted).toEqual([]);
     expect(host.journal).toEqual([]);
     expect(receipts(host).at(-1)).toEqual({ kind: "warning", message: USAGE_TEXT });
-  });
-
-  test("offers creating first, the entries in creation order, and closing last", async () => {
-    const host = fakeHost({ journal: [] as never[] });
-    enablePin(host);
-    host.push(stored(2, "second body", "j-2") as never);
-    host.push(stored(1, "first body", "j-1") as never);
-
-    await runCommand(host);
-
-    expect(pinRows(replay(host.journal)).map((row) => row.icon ?? row.label)).toEqual([
-      "Add a new pin",
-      "#2",
-      "#1",
-      "Close",
-    ]);
   });
 });

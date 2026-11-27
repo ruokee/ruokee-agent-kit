@@ -85,18 +85,3 @@ export function recordsOf(host: FakeHost) {
 export function resultsOf(messages: readonly Record<string, unknown>[]) {
   return messages.filter((message) => message.customType === OUTCOME_TYPE);
 }
-
-/** Key that moves the list selection down one row. */
-const DOWN = "\u001b[B";
-/** Key that confirms the row the list selection is on. */
-const ENTER = "\r";
-/** Key that closes the list without choosing a row. */
-const ESCAPE = "\u001b";
-
-/** Keys that move the list selection onto one row and confirm it. */
-export function pickRow(index: number): string[] {
-  return [...new Array<string>(index).fill(DOWN), ENTER];
-}
-
-/** Keys that close the list without choosing a row. */
-export const cancelRow: string[] = [ESCAPE];
