@@ -2,9 +2,7 @@
 
 [English](./README.md) | 中文
 
-我每天都会使用这些 Agent Skill 和扩展，进行真正的工程开发，管理个人笔记等等。
-
-我在不同 Agent Harness 中反复遇到同一类问题。有些问题适合写成 Skill，有些则需要更复杂的扩展来实现。
+我每天都用这些 Agent 扩展和工具开展工程和个人工作。
 
 Ruokee Agent Kit 只收录我为自己开发、也愿意公开维护的能力。每项能力都应该有明确的用途、读得懂的文档，以及真实的验证路径。
 
@@ -16,9 +14,9 @@ Ruokee Agent Kit 只收录我为自己开发、也愿意公开维护的能力。
 
 ## 功能列表
 
-### Skills
+### 独立 Skill
 
-通用 Skill 见 [rstack](https://github.com/ruokee/rstack)。
+独立 Skill 见 [rstack](https://github.com/ruokee/rstack)。
 
 ### 扩展
 
@@ -35,8 +33,6 @@ Ruokee Agent Kit 只收录我为自己开发、也愿意公开维护的能力。
 - **[omp-smart-context](./projects/omp-smart-context/README.zh.md)**：提供远端及 Handoff 请求对齐、压缩请求用量补记、可选模型提示词规则和可选 Pin，各自拥有独立开关和状态。
 
 ## 安装
-
-管理从 Kit 旧版本获取的普通 Skill，请参阅[安装 Skill](./docs/installation.zh.md)。
 
 以独立项目形式维护的组件，其构建和安装要求见各自的 README。tk 运行时与 CLI Skill 分别安装。
 
@@ -73,7 +69,7 @@ pnpm hooks:install
 
 ### 仓库布局
 
-公开英文 Skill 位于 `skills/<name>/`，中文 variant 位于 `variants/zh/skills/<name>/`。内部英文维护 Skill 位于 `.agents/skills/`，不是公开安装源。Plugin、Extension、可执行程序和 Harness Package 使用对应 Harness 或构建系统预期的布局。
+Plugin、Extension、可执行程序和 Harness Package 使用对应 Harness 或构建系统预期的布局。各组件负责自己分发的 Skill。英文内部维护 Skill 位于 `.agents/skills/`，不是公开安装源。
 
 每个组件的 `README.md` 及其 `docs/` 持有组件的目标、边界、公共面和验收。[规则层](./.agents/rule/README.zh.md)和 [ADRs](./.agents/adr/README.zh.md) 覆盖仓库约定与决定。
 
@@ -87,7 +83,7 @@ pnpm hooks:install
 
 有独立开发环境的组件在[功能列表](#功能列表)链接的 README 或其验证指南中提供精确的锁定准备与检查命令，按这些命令准备并检查。完整验证或完整回退需要[选择器](./scripts/check-changed.mjs)登记的全部环境，不只准备修改的组件。
 
-仓库负责的 Skill 生命周期检查需要非 root 的 POSIX shell 环境、Git、`diff` 及[生命周期脚本](./scripts/tests/skills.sh)使用的系统文件工具。共享 Markdown 和选择器检查使用根工具。依赖安装与检查分开。
+共享 Markdown 和选择器检查使用根工具。依赖安装与检查分开。
 
 ### 完整合并验证
 
@@ -112,9 +108,6 @@ pnpm check:base
 
 # 仅运行受影响选择器回归测试
 pnpm check:selector
-
-# 仅运行 Skill 生命周期测试
-pnpm check:skills
 
 # 格式化或检查全部 Markdown 文件
 pnpm docs:format

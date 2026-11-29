@@ -33,4 +33,4 @@ Reversed by: [deep-research](./06-r2-deep-research.zh.md)
 
 两种变体均使用 `name: deep-research`，`description` 字段含义等价，说明何时使用该 Skill。两者的研究要求保持语义一致。
 
-保持两份仓库 README 中的能力索引链接有效，并通过[仓库检查决定](../../../decision/2026/09/12-repository-checks.zh.md)定义的仓库检查。
+保持两份仓库 README 中的能力索引链接有效，并通过[仓库检查决定](./12-r2-repository-checks.zh.md)定义的仓库检查。

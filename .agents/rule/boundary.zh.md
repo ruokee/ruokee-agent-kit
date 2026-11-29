@@ -15,8 +15,8 @@
 
 ## 内容布局
 
-- 每项能力保持宿主原生或构建原生的格式。不把 Plugin、Extension、可执行程序或宿主 Package 塞进 `./skills/`。
-- 普通公开英文 Skill 位于 `./skills/<name>/`，其中文变体位于 `./variants/zh/skills/<name>/`。
+- 每项能力保持宿主原生或构建原生的格式。
+- 只通过 Skill 所属的 Kit 组件分发该 Skill。独立 Skill 的入口为 [rstack](https://github.com/ruokee/rstack)。
 - 项目组件拥有的 Skill 源码和语言资源保留在所属组件内；组件自行组织内部源码布局，保留发现、安装身份和自包含分发，遵循 [Skill 布局决定](../adr/decision/2026/08/20-skill-variants.zh.md)。
 - 内部项目维护 Skill 位于 `.agents/skills/`，可引用所维护的项目文档，不属于可分发组件或公开安装源。公开组件仍保持自包含。
 - 纯 Skill 目录只放宿主可发现的 Skill 材料，例如 `SKILL.md`、workflow、reference、example 和 glossary。不把 Plugin manifest、市场元数据、包 changelog 或宿主专用的 Agent 定义复制进去。

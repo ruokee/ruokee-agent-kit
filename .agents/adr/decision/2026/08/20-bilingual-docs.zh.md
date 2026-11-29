@@ -1,8 +1,8 @@
 # 双语文档
 
 Decision owner: Ruokee
-Decision writer: OMP GPT-6 Astra
-Reverses: [双语文档](../../../archived/2026/08/20-r3-bilingual-docs.zh.md)
+Decision writer: OMP GPT-6.2 Sol
+Reverses: [双语文档](../../../archived/2026/08/20-r4-bilingual-docs.zh.md)
 
 [English](./20-bilingual-docs.md) | 中文
 
@@ -10,7 +10,9 @@ Reverses: [双语文档](../../../archived/2026/08/20-r3-bilingual-docs.zh.md)
 
 以同目录文件对维护完整的中英文公开文档，由组件负责内部 Skill 语言资源布局。
 
-每种语言都须独立可读。英文是默认公开语言，中文支持维护者审查决定和用法。语言等价与入口发现不需要固定项目内部的 Skill 子目录。前驱的固定子目录使局部源码移动也要改变公开语言政策。
+每种语言都须独立可读。英文是默认公开语言，中文支持维护者审查决定和用法。语言等价与入口发现不需要固定项目内部的 Skill 子目录。
+
+Kit 首页不再索引独立 Skill 包。两种语言都指向同一外部目录。组件文档仍由 Kit 维护。
 
 ## 决定
 
@@ -26,11 +28,11 @@ ADR 遵循 [ADR 机制](./22-adr-mechanism.zh.md)更严格的配对格式。两�
 
 ### Skill 打包
 
-Skill 语言分发遵循 [Skill 打包决定](./20-skill-variants.zh.md)，包括普通 Skill 发现根、组件归属、安装身份、语言等价与自包含。各项目选择内部 Skill 源布局。普通文档的文件名规则不改变 Skill 文件、身份或安装路径。
+Skill 语言分发遵循 [Skill 打包决定](./20-skill-variants.zh.md)的组件归属、安装身份、语言等价和自包含要求。各项目选择内部 Skill 源布局。普通文档的文件名规则不改变 Skill 文件、身份或安装路径。
 
 ### 公开入口
 
-[英文仓库 README](../../../../../README.md) 和[中文仓库 README](../../../../../README.zh.md) 提供等价的能力索引与开发说明，区分用户触发与 Agent 触发的 Skill，按适用 Harness 对扩展分组。每个 Skill 条目链接两种语言，每个扩展条目链接对应语言的组件 README。
+[英文仓库 README](../../../../../README.md) 和[中文仓库 README](../../../../../README.zh.md) 提供等价的能力索引与开发说明，按适用 Harness 对扩展分组，并将各条目链接到对应语言的组件 README。寻找独立 Skill 的读者前往 [rstack](https://github.com/ruokee/rstack)。
 
 组件 README 文件对介绍能力，导航使用和设计文档，不复制详细命令库存或规范合同。组件文档完整陈述要求，配对用户参考独立解释相同合同。
 

@@ -9,7 +9,6 @@
     "cargo:fmt:check": "cargo fmt --manifest-path projects/tk/Cargo.toml -- --check",
     "cargo:test": "cargo test --manifest-path projects/tk/Cargo.toml",
     "check:base": "pnpm docs:lint && pnpm cargo:fmt:check && pnpm cargo:test",
-    "check:skills": "sh scripts/tests/skills.sh",
     "check:changed": "node scripts/check-changed.mjs",
     "check:selector": "node scripts/tests/check-changed.test.mjs",
     "check": "node scripts/check-changed.mjs --complete"

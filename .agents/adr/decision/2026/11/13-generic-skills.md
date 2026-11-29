@@ -2,36 +2,26 @@
 
 Decision owner: Ruokee
 Decision writer: OMP GPT-6.2 Sol
-Reverses: [Generic Skills](../../../archived/2026/11/13-r1-generic-skills.md)
+Reverses: [Generic Skills](../../../archived/2026/11/13-r2-generic-skills.md)
 
 English | [中文](./13-generic-skills.zh.md)
 
 ## Motivation
 
-Remove `grill-me` and `msgspec` from this repository.
+End Kit's repository-level distribution of standalone Skills.
 
-The previous decision kept both Skills for work in this repository. The repository keeps its existing division of responsibility: maintaining separate copies of general-purpose guidance would duplicate work and could lead to differences between installed versions.
+The former installer now serves only older checkouts. [rstack](https://github.com/ruokee/rstack) provides standalone Skills. Keeping the installer in Kit would present an installation path for packages that the current repository does not ship.
 
 ## Decision
 
-This repository does not distribute `architect`, `code-quality`, `deep-research`, `well-said`, `grill-me`, or `msgspec` in either language. `skills/` and `variants/zh/skills/` keep the Skills used with this repository's own work.
+Direct readers seeking standalone Skills to [rstack](https://github.com/ruokee/rstack) from both Kit homepages. Retire Kit's repository-wide Skill installer, its documentation, and its lifecycle checks. The documentation rules continue to use `wellsaid` from rstack.
 
-General-purpose Skills are maintained in [rstack](https://github.com/ruokee/rstack). The repository README points readers there. The documentation cleanup rule uses the `wellsaid` Skill from rstack in place of the removed `well-said` Skill.
-
-The component decisions for `architect`, `deep-research`, `well-said`, and [`grill-me`](../09/06-grill-me.md) are reversed by their successors. `code-quality` and `msgspec` had no separate component decisions.
+Kit components may distribute their own Skills through their existing interfaces. `tk` keeps its embedded English and Chinese CLI Skills and manages them through `tk install` and `tk uninstall`. Internal maintenance Skills stay in `.agents/skills/` under the repository's internal maintenance rules.
 
 ## Alternatives considered
 
-None
+Retaining the installer would let users manage packages from old checkouts using the current Kit tree. It would require keeping and checking a second distribution mechanism without any current standalone Skill sources.
 
 ## Consequences
 
-Readers who need architecture, code review, research, or writing guidance install it from rstack. This repository's capability index, installation examples, and Skill checks cover only the remaining Skills.
-
-The six Skills are outside this repository's release and validation scope. Updates to the architecture, code review, research, and writing guidance ship through rstack.
-
-## Changes
-
-### 2026-11-29 Python engineering
-
-[rstack](https://github.com/ruokee/rstack) maintains the English and Chinese `python-engineering` packages in its experimental Skill catalog. Kit drops both copies. The change leaves Kit components under `projects/` in place.
+Standalone Skill updates ship through rstack. Kit no longer maintains the repository-level lifecycle tooling. Users working with an older Kit checkout can consult its [installation guide](https://github.com/ruokee/ruokee-agent-kit/blob/a8b3ccc8a4b4228f9059932076fe155e65641263/docs/installation.md). Components continue to document their own install and removal interfaces.

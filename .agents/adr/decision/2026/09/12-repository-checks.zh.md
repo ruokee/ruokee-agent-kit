@@ -1,26 +1,30 @@
 # 仓库检查
 
 Decision owner: Ruokee
-Decision writer: OMP GPT-6.1 Sol
-Reverses: [仓库检查](../../../archived/2026/09/12-r1-repository-checks.zh.md)
+Decision writer: OMP GPT-6.2 Sol
+Reverses: [仓库检查](../../../archived/2026/09/12-r2-repository-checks.zh.md)
 
 [English](./12-repository-checks.md) | 中文
 
 ## 动机
 
-开发与审查使用受影响检查，每个最终合并候选使用完整检查，除独占的串行说明文档工作外均使用独立 worktree。
+清退仓库级 Skill 生命周期检查。保留完整合并门禁。
 
-Markdown 与 Rust 基础检查无法发现 TypeScript 组件或原生适配器中的失败，因此仍需要明确的完整入口。但每次审查前都运行完整检查，也会为文档与单组件工作准备无关环境并重复无关检查。将完整验证安排在最终候选上，可以减少重复工作，不从任何合并结果移除覆盖。
+Markdown 与 Rust 基础检查不覆盖 TypeScript 组件。最终合并门禁的完整入口同时包含这两类检查。审查阶段按变更范围运行检查，减少反复准备无关环境。
 
 工作目录隔离、依赖准备和检查选择解决不同问题。worktree 保护并行改动，不意味着需要每个组件的依赖。Markdown 也可能是运行时、打包或测试输入，扩展名本身不能确定仅格式检查的范围。
 
+[独立 Skill 决定](../11/13-generic-skills.zh.md)清退 Kit 的通用安装器。其生命周期检查不再保护现行安装接口。组件自带的安装和打包检查继续由各组件负责。
+
 ## 决定
+
+开发与审查使用受影响检查。除独占的串行说明文档工作外，一律使用独立 worktree。
 
 所有审查修改完成后、合并前，必须对干净且已提交的最终候选完整验证。候选必须包含目标 `main`，已授权的 squash merge 必须使用未变化的目标并产生已验证的 tree。
 
 受影响成功不是完整合并验证，也不授予合并或推送权限。保留[分支工作流决定](../08/20-trunk-development.zh.md)规定的短期分支与 squash 授权边界。自动化成功不能证明真实模型行为、交互界面正确性或实机行为；现有组件场景验证义务继续生效。
 
-本决定反转旧检查决定中的审查前完整检查条款，并保留其完整覆盖、明确顺序、基础入口、独立依赖树、可见失败传递、非修改性检查和场景义务。[Markdown 格式化决定](./02-markdown-formatting.zh.md)继续有效。本次变更不迁移组件布局，不新增 workspace、任务图依赖、CI 平台、覆盖率阈值、测试框架、模型服务调用或 Harness 安装操作。
+从受影响检查和完整检查中移除 `pnpm check:skills` 及其前置条件。保留明确顺序、Markdown 与 Rust 基础、OMP 组件检查、选择器回归检查、独立依赖树、可见失败传递、非修改性检查及场景义务。[Markdown 格式化决定](./02-markdown-formatting.zh.md)继续有效。
 
 [选择器](../../../../../scripts/check-changed.mjs)持有有序检查目标和显式消费者映射。组件 README 及其验证指南负责精确准备与检查命令。仓库的[检查前置条件](../../../../../README.zh.md#检查前置条件)、[完整合并验证](../../../../../README.zh.md#完整合并验证)、[开发规则](../../../../rule/development.zh.md)和 [Git 规则](../../../../rule/git.zh.md)负责共享入口、回退、工作目录例外及维护义务。
 

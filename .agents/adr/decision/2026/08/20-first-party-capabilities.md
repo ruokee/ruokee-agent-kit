@@ -19,7 +19,7 @@ Create the project as an independent repository. Do not rename or copy `ruokee-s
 
 Keep only capabilities that Ruokee authors and maintains publicly, together with the first-party code, packaging, installation, documentation, and validation needed to develop and distribute them. Do not use the repository as a catalog or mirror of software installed from third parties.
 
-Treat Skill, Plugin, extension, executable project, optional variant, and host package as independent content kinds. Each may use its native format and own top-level area when the first real component establishes that need. An extension does not have to wrap a Skill, and a Plugin does not have to fit under `skills/`.
+Treat Skill, Plugin, extension, executable project, optional variant, and host package as independent content kinds. Use a native format for each supported capability. Add a top-level area only when a real component needs it. An extension does not have to wrap a Skill. The [standalone Skill decision](../11/13-generic-skills.md) governs repository-level Skill distribution.
 
 ## Alternatives considered
 

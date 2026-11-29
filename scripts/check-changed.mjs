@@ -6,27 +6,6 @@ import { fileURLToPath } from "node:url";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const OMP_COMPONENTS = ["omp-status-bar", "omp-qol", "omp-smart-context"];
 const PRETTIER = "node_modules/.bin/prettier";
-const SKILL_TOOLS = [
-  "sh",
-  "git",
-  "diff",
-  "find",
-  "cksum",
-  "sort",
-  "sed",
-  "grep",
-  "awk",
-  "cp",
-  "chmod",
-  "touch",
-  "rm",
-  "mv",
-  "ln",
-  "id",
-  "wc",
-  "tail",
-  "mktemp",
-];
 export const CHECKS = [
   { id: "rust:fmt", args: ["cargo:fmt:check"], tools: ["cargo", "rustfmt"] },
   { id: "rust:test", args: ["cargo:test"], tools: ["cargo"], files: ["projects/tk/Cargo.toml"] },
@@ -43,12 +22,6 @@ export const CHECKS = [
       files: [`projects/${component}/node_modules/@oh-my-pi/pi-coding-agent/package.json`],
     },
   ]),
-  {
-    id: "skills",
-    args: ["check:skills"],
-    tools: SKILL_TOOLS,
-    files: ["scripts/skills.sh", "scripts/tests/skills.sh", "docs/installation.md", "docs/installation.zh.md"],
-  },
 ].map((check) => ({ command: "pnpm", ...check }));
 
 // The complete check list. `pnpm check` runs it through `--complete`, and selector fallback runs `pnpm check`.
@@ -189,14 +162,8 @@ export function selectChecks(paths) {
       else if (/^(README(?:\.zh)?\.md$|docs\/)/.test(relative)) scopes.add("documentation");
       else reasons.push(`Unknown tk scope: ${JSON.stringify(path)}`);
     } else if (
-      ["docs/installation.md", "docs/installation.zh.md", "scripts/skills.sh", "scripts/tests/skills.sh"].includes(path)
-    ) {
-      scopes.add("skills");
-      ids.add("skills");
-    } else if (
       md &&
-      (/^(docs|skills|variants\/zh\/skills|\.agents\/(adr|rule|skills))\//.test(path) ||
-        ["README.md", "README.zh.md", "AGENTS.md"].includes(path))
+      (/^(docs|\.agents\/(adr|rule|skills))\//.test(path) || ["README.md", "README.zh.md", "AGENTS.md"].includes(path))
     ) {
       scopes.add("documentation");
     } else reasons.push(`Unknown scope: ${JSON.stringify(path)}`);
@@ -263,8 +230,6 @@ export function verifyRequirements(commands, cwd, env = process.env) {
   const tools = new Set();
   const files = new Set();
   for (const check of commands) {
-    if ((check.id === "skills" || check.id === "complete") && process.getuid?.() === 0)
-      throw new Error(`${check.id}: Skill permission checks require a non-root process`);
     for (const file of check.files ?? []) {
       if (files.has(file)) continue;
       files.add(file);

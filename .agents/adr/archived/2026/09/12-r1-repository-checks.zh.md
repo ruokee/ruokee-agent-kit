@@ -3,7 +3,7 @@
 Decision owner: Ruokee
 Decision writer: OMP GPT-6 Astra
 Archived: 2026-09-30
-Reversed by: [仓库检查](../../../decision/2026/09/12-repository-checks.zh.md)
+Reversed by: [仓库检查](./12-r2-repository-checks.zh.md)
 
 [English](./12-r1-repository-checks.md) | 中文
 
@@ -28,7 +28,7 @@ Reversed by: [仓库检查](../../../decision/2026/09/12-repository-checks.zh.md
 | 5 | `projects/omp-context-pin/package.json` | 先执行 `pnpm --dir projects/omp-context-pin run typecheck`，再执行 `pnpm --dir projects/omp-context-pin run test` |
 | 6 | [projects/omp-qol/package.json](../../../../../projects/omp-qol/package.json) | 先执行 `pnpm --dir projects/omp-qol run typecheck`，再执行 `pnpm --dir projects/omp-qol run test` |
 | 7 | `projects/tk/adapter-tests/common.test.ts` | `bun test projects/tk/adapter-tests` |
-| 8 | [scripts/skills.sh](../../../../../scripts/skills.sh) | 通过 `pnpm check:skills` 执行 `sh scripts/tests/skills.sh` |
+| 8 | [scripts/skills.sh](https://github.com/ruokee/ruokee-agent-kit/blob/598cc73e488c03ea3809416f43b064b9ed23b941/scripts/skills.sh) | 通过 `pnpm check:skills` 执行 `sh scripts/tests/skills.sh` |
 
 根包脚本明确列出命令，通过 `&&` 连接，并复用组件脚本执行局部检查。入口明确选择目标，不递归扫描整个仓库来发现测试。新增或调整组件必需的自动化检查时，同步更新根入口。
 
@@ -72,4 +72,4 @@ Reversed by: [仓库检查](../../../decision/2026/09/12-repository-checks.zh.md
 
 ### 2026-09-20 纳入 Skill 生命周期测试
 
-聚合入口在原生 tk 适配器之后增加第 8 项 `pnpm check:skills`，执行 `sh scripts/tests/skills.sh`。测试通过合成的 fixture 仓库检查 [scripts/skills.sh](../../../../../scripts/skills.sh) 的安装、更新与卸载命令，只需要 POSIX shell、`diff` 和常见系统文件工具，该步骤不安装任何依赖。测试还会检查拒绝边界与不可读目录树，后者报告为失败，而不是差异或一致。
+聚合入口在原生 tk 适配器之后增加第 8 项 `pnpm check:skills`，执行 `sh scripts/tests/skills.sh`。测试通过合成的 fixture 仓库检查 [scripts/skills.sh](https://github.com/ruokee/ruokee-agent-kit/blob/598cc73e488c03ea3809416f43b064b9ed23b941/scripts/skills.sh) 的安装、更新与卸载命令，只需要 POSIX shell、`diff` 和常见系统文件工具，该步骤不安装任何依赖。测试还会检查拒绝边界与不可读目录树，后者报告为失败，而不是差异或一致。

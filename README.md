@@ -2,9 +2,7 @@
 
 English | [中文](./README.zh.md)
 
-I use these Agent Skills and extensions every day for real engineering work, personal note management, and more.
-
-I keep running into the same problems across Agent Harnesses. Some are a good fit for a Skill; others need a more complex extension.
+I use these Agent extensions and tools every day for engineering and personal work.
 
 Ruokee Agent Kit contains only capabilities I developed for my own work and am willing to maintain in public. Each capability should have a clear purpose, readable documentation, and a real validation path.
 
@@ -16,9 +14,9 @@ I also use Pi, Claude Code, and Codex.
 
 ## Capabilities
 
-### Skills
+### Standalone Skills
 
-For general-purpose Skills, see [rstack](https://github.com/ruokee/rstack).
+Find standalone Skills in [rstack](https://github.com/ruokee/rstack).
 
 ### Extensions
 
@@ -35,8 +33,6 @@ Standalone plugins and extensions that add or adjust Harness functionality.
 - **[omp-smart-context](./projects/omp-smart-context/README.md)** provides remote and Handoff request alignment, compaction usage accounting, opt-in model prompt rules, and opt-in Pin, with independent switches and state.
 
 ## Install
-
-To manage ordinary Skills from an earlier Kit revision, see [Installing Skills](./docs/installation.md).
 
 Follow each project component's README for its build and installation requirements. Install the tk runtime separately from its CLI Skill.
 
@@ -73,7 +69,7 @@ The hooks format staged files before each commit and check the commit message. A
 
 ### Repository layout
 
-Public English Skills live under `skills/<name>/`, and their Chinese variants under `variants/zh/skills/<name>/`. Internal English maintenance Skills live under `.agents/skills/` and are not public installation sources. Plugins, extensions, executables, and Harness packages keep the layout their Harness or build system expects.
+Plugins, extensions, executables, and Harness packages keep the layout their Harness or build system expects. A component owns any Skills it ships. Internal English maintenance Skills live under `.agents/skills/` and are not public installation sources.
 
 Each component's `README.md` and its `docs/` own the component's goals, boundaries, public surface, and acceptance. The [rule layer](./.agents/rule/README.md) and [ADRs](./.agents/adr/README.md) cover repository conventions and decisions.
 
@@ -87,7 +83,7 @@ Use the pnpm version declared in [package.json](./package.json), its supported N
 
 For components with their own development environments, follow the exact locked preparation and check commands in the READMEs linked from [Capabilities](#capabilities) or their linked validation guides. Complete validation or complete fallback requires every environment registered by the [selector](./scripts/check-changed.mjs), not just the edited component.
 
-Repository-owned Skill lifecycle checks need a non-root POSIX shell environment, Git, `diff`, and the system file tools used by [the lifecycle script](./scripts/tests/skills.sh). Shared Markdown and selector checks use the root tools. Dependency installation remains separate from checks.
+Shared Markdown and selector checks use the root tools. Dependency installation remains separate from checks.
 
 ### Complete merge validation
 
@@ -112,9 +108,6 @@ pnpm check:base
 
 # Run only affected-selector regression tests
 pnpm check:selector
-
-# Run only the Skill lifecycle tests
-pnpm check:skills
 
 # Format or check all Markdown files
 pnpm docs:format

@@ -30,7 +30,7 @@ ADR 使用 [ADR 机制决定](../../../decision/2026/08/22-adr-mechanism.zh.md)�
 
 ### Skill 打包
 
-Skill 语言变体按 [Skill 打包决定](../../../decision/2026/08/20-skill-variants.zh.md)保留宿主可发现的组件布局。普通英文 Skill 位于 `skills/<name>/`，中文变体位于 `variants/zh/skills/<name>/`。以独立项目形式维护的组件，其包含的 Skill 保留在 `projects/<component>/skills/` 下。普通文档的文件名规则不改变 Skill 文件名、身份或安装路径。
+Skill 语言变体按 [Skill 打包决定](./20-r2-skill-variants.zh.md)保留宿主可发现的组件布局。普通英文 Skill 位于 `skills/<name>/`，中文变体位于 `variants/zh/skills/<name>/`。以独立项目形式维护的组件，其包含的 Skill 保留在 `projects/<component>/skills/` 下。普通文档的文件名规则不改变 Skill 文件名、身份或安装路径。
 
 ### 公开入口
 

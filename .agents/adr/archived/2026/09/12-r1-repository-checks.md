@@ -3,7 +3,7 @@
 Decision owner: Ruokee
 Decision writer: OMP GPT-6 Astra
 Archived: 2026-09-30
-Reversed by: [Repository checks](../../../decision/2026/09/12-repository-checks.md)
+Reversed by: [Repository checks](./12-r2-repository-checks.md)
 
 English | [中文](./12-r1-repository-checks.zh.md)
 
@@ -28,7 +28,7 @@ A Markdown and Rust check alone cannot detect failures in the TypeScript extensi
 | 5 | `projects/omp-context-pin/package.json` | `pnpm --dir projects/omp-context-pin run typecheck`, then `pnpm --dir projects/omp-context-pin run test` |
 | 6 | [projects/omp-qol/package.json](../../../../../projects/omp-qol/package.json) | `pnpm --dir projects/omp-qol run typecheck`, then `pnpm --dir projects/omp-qol run test` |
 | 7 | `projects/tk/adapter-tests/common.test.ts` | `bun test projects/tk/adapter-tests` |
-| 8 | [scripts/skills.sh](../../../../../scripts/skills.sh) | `sh scripts/tests/skills.sh` through `pnpm check:skills` |
+| 8 | [scripts/skills.sh](https://github.com/ruokee/ruokee-agent-kit/blob/598cc73e488c03ea3809416f43b064b9ed23b941/scripts/skills.sh) | `sh scripts/tests/skills.sh` through `pnpm check:skills` |
 
 The root package scripts list explicit commands joined with `&&` and reuse component scripts for local checks. Targets are explicit rather than recursively discovered throughout the repository. Adding or changing a component's required automated checks includes updating the root entry point in the same change.
 
@@ -72,4 +72,4 @@ The aggregate also runs `pnpm --dir projects/omp-qol run typecheck` and `run tes
 
 ### 2026-09-20 Cover the Skill lifecycle tests
 
-The aggregate also runs `pnpm check:skills`, which executes `sh scripts/tests/skills.sh`, as order 8 after the native tk adapter. The tests exercise the [scripts/skills.sh](../../../../../scripts/skills.sh) installation, update, and uninstall commands through synthetic fixture repositories, and require only a POSIX shell, `diff`, and common system file tools; the step installs no dependencies. The tests also cover the refusal boundaries and unreadable trees, which are reported as failures rather than as differences or matches.
+The aggregate also runs `pnpm check:skills`, which executes `sh scripts/tests/skills.sh`, as order 8 after the native tk adapter. The tests exercise the [scripts/skills.sh](https://github.com/ruokee/ruokee-agent-kit/blob/598cc73e488c03ea3809416f43b064b9ed23b941/scripts/skills.sh) installation, update, and uninstall commands through synthetic fixture repositories, and require only a POSIX shell, `diff`, and common system file tools; the step installs no dependencies. The tests also cover the refusal boundaries and unreadable trees, which are reported as failures rather than as differences or matches.

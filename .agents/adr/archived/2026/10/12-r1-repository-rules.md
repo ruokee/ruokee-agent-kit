@@ -25,7 +25,7 @@ The following decisions informed the layer. Historical citations identify the ch
 - [Clarify the ADR content boundaries](../../../archived/2026/08/22-r6-adr-mechanism.md) kept ADR content rules and lifecycle unchanged. A rule keeps no history, so it cannot replace a contract that a decision records.
 - [Keep distributable components self contained](../../../decision/2026/08/24-component-self-containment.md) forbids references from inside a distributed component to files outside it. The rule layer is repository documentation outside component directories, and the reference direction keeps every distributed component independent of it.
 - [Colocate bilingual public documentation](../../../decision/2026/08/20-bilingual-docs.md) requires same-directory language pairs for ordinary public pages, and rule pages follow it.
-- [Scope development checks](../../../decision/2026/09/12-repository-checks.md) defines how affected checks are selected and how the complete gate is recorded. Rules state when those checks run and what evidence they leave.
+- [Scope development checks](../09/12-r2-repository-checks.md) defines how affected checks are selected and how the complete gate is recorded. Rules state when those checks run and what evidence they leave.
 - [Review authorization](../../../decision/2026/09/06-review-authorization.md) keeps a review request from authorizing edits to the reviewed files, and the Git rules state it for branch work.
 
 ## Decision

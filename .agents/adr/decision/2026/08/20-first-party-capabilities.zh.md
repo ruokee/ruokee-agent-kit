@@ -19,7 +19,7 @@ Decision writer: OMP GPT-5.6 Sol
 
 这里只保留 Ruokee 创作并公开维护的能力，以及开发和分发这些能力所需的第一方代码、打包、安装、文档与验证支持。仓库不编目或镜像从第三方安装的软件。
 
-Skill、Plugin、Extension、可执行项目、可选 variant 和宿主包是相互独立的内容类型。各类型都可以采用原生格式。只有第一项真实组件证明有此需要时，才建立相应顶层区域。Extension 不必包装 Skill，Plugin 也不必放进 `skills/`。
+Skill、Plugin、Extension、可执行项目、可选 variant 和宿主包是相互独立的内容类型。每项受支持的能力采用原生格式。仅当真实组件需要时才建立对应顶层区域。Extension 不必包装 Skill。仓库级 Skill 分发遵循[独立 Skill 决定](../11/13-generic-skills.zh.md)。
 
 ## 考虑过的替代方案
 

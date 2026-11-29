@@ -1,14 +1,12 @@
 # Project Agent guidelines
 
-Ruokee Agent Kit provides Agent Skills and extensions.
+Ruokee Agent Kit provides Agent tools and extensions. Components may ship their own Skills.
 
 ## Project structure
 
 - `./projects/`: Extensions, executables, and host packages, with source, documentation, and checks organized for their host or build system.
-- `./skills/`: Ordinary English Skills, each with `SKILL.md` and any supporting references and workflows.
-- `./variants/`: Language variants of components, with the same purpose and separate distributable directories.
-- `./docs/`: Repository-wide user and development documentation, such as installation, maintenance, and terminology reference.
-- `./scripts/`: Repository-wide installation, maintenance, and check scripts; component-specific scripts stay with their component.
+- `./docs/`: Repository-wide reference and historical documentation.
+- `./scripts/`: Repository-wide maintenance and check scripts; component-specific scripts stay with their component.
 - `./.agents/`: Internal maintenance Skills, decisions, and rules for repository development.
     - `adr/`: Current durable decisions and the historical decisions they replaced, with their reasons and contracts.
     - `rule/`: Working rules organized by activity, governing actions, order, and permissions.
@@ -21,6 +19,7 @@ Ruokee Agent Kit provides Agent Skills and extensions.
 [Boundary rules](./.agents/rule/boundary.md)
 
 - Keep only components authored by the maintainer in this repository. Do not add third-party capabilities, forks, or upstream mirrors.
+- Distribute Skills only through their owning component. Standalone Skills are maintained in [rstack](https://github.com/ruokee/rstack).
 - Keep every distributable component self-contained. Its files may reference only files inside it. Naming another component, tool, or Skill, or declaring one as a prerequisite, is not a file reference. Declare a prerequisite explicitly.
 - Do not track local directories, sensitive information, credentials, private hostnames, internal service URLs, or the device's model, provider, or channel configuration.
 - Commit a component's `X.Y.Z` version update together with the functional change it ships. Increment `Z` by default; the maintainer decides changes to `X` or `Y`.

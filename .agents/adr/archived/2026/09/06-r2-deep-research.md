@@ -16,13 +16,13 @@ Research behavior comes from instructions, not a Plugin runtime. The predecessor
 
 ## Decision
 
-Provide `deep-research` under the [Skill packaging](../../../decision/2026/08/20-skill-variants.md) and [component boundary](../../../decision/2026/08/24-component-self-containment.md) contracts. The English entry `skills/deep-research/SKILL.md` and Chinese entry `variants/zh/skills/deep-research/SKILL.md` use the same `deep-research` identity, equivalent descriptions, corresponding file sets, and semantically equivalent instructions. Either language installs independently at the normal `skills/deep-research/` host path without source-only prefixes.
+Provide `deep-research` under the [Skill packaging](../08/20-r3-skill-variants.md) and [component boundary](../../../decision/2026/08/24-component-self-containment.md) contracts. The English entry `skills/deep-research/SKILL.md` and Chinese entry `variants/zh/skills/deep-research/SKILL.md` use the same `deep-research` identity, equivalent descriptions, corresponding file sets, and semantically equivalent instructions. Either language installs independently at the normal `skills/deep-research/` host path without source-only prefixes.
 
 Cover question clarification, research dimensions, broad exploration, targeted research, evidence validation, and synthesis. Capture sources, distinguish claim types, produce reports by default, and record unresolved gaps. Use sub-agents for parallel research within the environment's concurrency limit. Research has no fixed time or token limit; stop when the requested scope and all deliverables are complete.
 
 Each language's `SKILL.md` is the discoverable entry to complete, self-contained research guidance. The component owns its internal material organization without a fixed file count. It contains research instructions, not host-specific packaging or a Plugin runtime.
 
-Both repository README language versions include the Skill in their capability indexes and link both language entries. Keep these links valid and apply the [repository checks](../../../decision/2026/09/12-repository-checks.md).
+Both repository README language versions include the Skill in their capability indexes and link both language entries. Keep these links valid and apply the [repository checks](./12-r2-repository-checks.md).
 
 ## Alternatives considered
 

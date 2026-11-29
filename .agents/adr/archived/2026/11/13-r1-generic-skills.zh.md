@@ -3,7 +3,7 @@
 Decision owner: Ruokee
 Decision writer: OMP DeepSeek V4.1 Flash
 Archived: 2026-11-29
-Reversed by: [通用 Skill](../../../decision/2026/11/13-generic-skills.zh.md)
+Reversed by: [通用 Skill](./13-r2-generic-skills.zh.md)
 
 [English](./13-r1-generic-skills.md) | 中文
 

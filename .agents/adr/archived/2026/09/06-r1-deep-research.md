@@ -33,4 +33,4 @@ Either variant can be installed and used independently. Each component contains 
 
 Both variants use `name: deep-research`, with equivalent `description` fields describing when to use the Skill. Their research requirements remain semantically aligned.
 
-Keep the capability-index links in both repository READMEs valid, and pass the repository check defined by the [repository check decision](../../../decision/2026/09/12-repository-checks.md).
+Keep the capability-index links in both repository READMEs valid, and pass the repository check defined by the [repository check decision](./12-r2-repository-checks.md).

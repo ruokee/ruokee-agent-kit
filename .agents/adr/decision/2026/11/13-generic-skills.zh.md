@@ -2,36 +2,26 @@
 
 Decision owner: Ruokee
 Decision writer: OMP GPT-6.2 Sol
-Reverses: [通用 Skill](../../../archived/2026/11/13-r1-generic-skills.zh.md)
+Reverses: [通用 Skill](../../../archived/2026/11/13-r2-generic-skills.zh.md)
 
 [English](./13-generic-skills.md) | 中文
 
 ## 动机
 
-从本仓库移除 `grill-me` 和 `msgspec`。
+停止由 Kit 仓库分发独立 Skill。
 
-前一决定为本仓库的工作保留了这两个 Skill。本仓库沿用既有分工：独立维护通用指导的副本会增加重复工作，也可能导致安装的版本出现差异。
+旧安装器只服务早期检出版本。[rstack](https://github.com/ruokee/rstack) 提供独立 Skill。在 Kit 保留安装器，会为当前仓库不再提供的包留下一个安装入口。
 
 ## 决定
 
-本仓库不分发 `architect`、`code-quality`、`deep-research`、`well-said`、`grill-me` 或 `msgspec` 的中英文版本。`skills/` 与 `variants/zh/skills/` 保留与本仓库自身工作一起使用的 Skill。
+Kit 的双语首页将查找独立 Skill 的读者引向 [rstack](https://github.com/ruokee/rstack)。移除 Kit 仓库级 Skill 安装器、对应说明和生命周期检查。文档规则继续使用 rstack 的 `wellsaid`。
 
-通用 Skill 由 [rstack](https://github.com/ruokee/rstack) 维护，仓库 README 指引读者前往该仓库。文档清理规则改用 rstack 的 `wellsaid` Skill，替代已移除的 `well-said`。
-
-`architect`、`deep-research`、`well-said` 和 [`grill-me`](../09/06-grill-me.zh.md) 的组件决定由各自后继反转。`code-quality` 和 `msgspec` 没有单独的组件决定。
+Kit 组件仍可通过自身接口分发自带的 Skill。`tk` 保留内嵌的英文和中文 CLI Skill，由 `tk install` 和 `tk uninstall` 管理。内部维护 Skill 继续按仓库内部维护规则放在 `.agents/skills/`。
 
 ## 考虑过的替代方案
 
-无
+保留安装器可让用户通过当前 Kit 检出版本管理从旧版取得的包。这个方案需要继续维护和检查一套缺少当前独立 Skill 源码的分发机制。
 
 ## 结果
 
-需要架构、代码审查、调研或写作指导的读者从 rstack 安装。本仓库的能力索引、安装示例和 Skill 检查只覆盖剩余 Skill。
-
-这六项 Skill 退出本仓库的发布和验证范围。架构、代码审查、调研和写作指导的更新由 rstack 发布。
-
-## 变更
-
-### 2026-11-29 Python 工程
-
-[rstack](https://github.com/ruokee/rstack) 在实验性 Skill 列表中维护 `python-engineering` 的中英文包。Kit 移除两份副本。Kit 的 `projects/` 下的组件保持原样。
+独立 Skill 通过 rstack 更新。Kit 停止维护仓库级生命周期工具。使用旧版 Kit 的读者可以查阅该版本的[安装指南](https://github.com/ruokee/ruokee-agent-kit/blob/a8b3ccc8a4b4228f9059932076fe155e65641263/docs/installation.zh.md)。各组件继续记录自己的安装和卸载接口。

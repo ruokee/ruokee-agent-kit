@@ -1,8 +1,8 @@
 # Bilingual documentation
 
 Decision owner: Ruokee
-Decision writer: OMP GPT-6 Astra
-Reverses: [Bilingual documentation](../../../archived/2026/08/20-r3-bilingual-docs.md)
+Decision writer: OMP GPT-6.2 Sol
+Reverses: [Bilingual documentation](../../../archived/2026/08/20-r4-bilingual-docs.md)
 
 English | [中文](./20-bilingual-docs.zh.md)
 
@@ -10,7 +10,9 @@ English | [中文](./20-bilingual-docs.zh.md)
 
 Keep complete English and Chinese public documentation in same-directory pairs, while components own the internal layout of their Skill language resources.
 
-Each language must be independently readable. English is the default public language; Chinese supports the maintainer's review of decisions and usage. Language equivalence and discoverable entry points do not require a fixed project-internal Skill subdirectory. The predecessor's fixed subdirectory made local source moves change a public language policy.
+Each language must be independently readable. English is the default public language; Chinese supports the maintainer's review of decisions and usage. Language equivalence and discoverable entry points do not require a fixed project-internal Skill subdirectory.
+
+Kit's homepages no longer index standalone Skill packages. Both languages point to the same external catalog while keeping component documentation in Kit.
 
 ## Decision
 
@@ -26,11 +28,11 @@ ADRs follow the stricter paired format of the [ADR mechanism](./22-adr-mechanism
 
 ### Skill packaging
 
-Skill language distributions follow the [Skill packaging decision](./20-skill-variants.md), including ordinary Skill discovery roots, component ownership, installed identities, language equivalence, and self-containment. Each project chooses its internal Skill source layout. The ordinary documentation filename convention does not rename Skill files, identities, or installed paths.
+Skill language distributions follow the [Skill packaging decision](./20-skill-variants.md) for component ownership, installed identities, language equivalence, and self-containment. Each project chooses its internal Skill source layout. The ordinary documentation filename convention does not rename Skill files, identities, or installed paths.
 
 ### Public entry points
 
-The [English repository README](../../../../../README.md) and [Chinese repository README](../../../../../README.zh.md) provide equivalent capability indexes and development guidance. They distinguish user-invoked and Agent-invoked Skills and group extensions by Harness applicability. Each Skill entry links both languages; each extension entry links its corresponding component README.
+The [English repository README](../../../../../README.md) and [Chinese repository README](../../../../../README.zh.md) provide equivalent capability indexes and development guidance. They group extensions by Harness applicability and link to the corresponding component README for each entry. They direct standalone Skill readers to [rstack](https://github.com/ruokee/rstack).
 
 Component README pairs introduce the capability and navigate its usage and design documentation without duplicating detailed command inventories or normative contracts. Component documentation states complete requirements; the paired user references independently explain the same contract.
 

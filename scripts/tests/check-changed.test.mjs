@@ -118,8 +118,6 @@ test("only registered explanatory Markdown is formatting-only", () => {
     ".agents/adr/decision/example.md",
     ".agents/rule/example.md",
     "docs/usage.md",
-    "skills/example/SKILL.md",
-    "variants/zh/skills/example/SKILL.md",
     "projects/tk/README.md",
     "projects/tk/docs/design.md",
     ...OMP_COMPONENTS.map((name) => `projects/${name}/README.md`),
@@ -203,16 +201,9 @@ test("deleted component paths require complete fallback", () => {
   assert.equal(selectChecks(["projects/workloop/README.md"]).full, true);
 });
 
-test("tk packaging trees select Rust, installation docs select Skill checks", () => {
+test("tk packaging trees select Rust checks", () => {
   for (const path of ["src/main.rs", "build.rs", "skills/tk-cli/SKILL.md", "skills/tk-cli-zh/references/cli.md"])
     assert.deepEqual(ids([`projects/tk/${path}`]), tkIds, path);
-  for (const path of [
-    "docs/installation.md",
-    "docs/installation.zh.md",
-    "scripts/skills.sh",
-    "scripts/tests/skills.sh",
-  ])
-    assert.deepEqual(ids([path]), ["skills"]);
 });
 
 test("shared inputs and unknown scopes discard partial selections", () => {
@@ -227,6 +218,10 @@ test("shared inputs and unknown scopes discard partial selections", () => {
     "projects/omp-qol/.gitignore",
     "scripts/check-changed.mjs",
     "scripts/tests/check-changed.test.mjs",
+    "skills/example/SKILL.md",
+    "variants/zh/skills/example/SKILL.md",
+    "scripts/skills.sh",
+    "scripts/tests/skills.sh",
     "projects/new/src/code.ts",
   ]) {
     const plan = selectChecks(["projects/omp-qol/src/code.ts", path]);
@@ -242,7 +237,6 @@ test("multi-scope union deduplicates in complete-check order", () => {
     "projects/omp-status-bar/src/b.ts",
     "projects/tk/src/a.rs",
     "projects/tk/skills/tk-cli/SKILL.md",
-    "scripts/skills.sh",
     "projects/omp-qol/test/a.ts",
   ]);
   assert.deepEqual(plan.ids, [
@@ -252,7 +246,6 @@ test("multi-scope union deduplicates in complete-check order", () => {
     "omp-status-bar:test",
     "omp-qol:typecheck",
     "omp-qol:test",
-    "skills",
   ]);
 });
 
@@ -529,12 +522,6 @@ test("selected local tools and inputs cannot be replaced by global tools", () =>
     assert.throws(() => verifyRequirements(markdown, cwd), /prettier/);
   }));
 
-test("deleted required scripts cannot be silently skipped", () =>
-  repository((cwd) => {
-    const skill = CHECKS.find((check) => check.id === "skills");
-    assert.throws(() => verifyRequirements([skill], cwd), /local input|non-root/);
-  }));
-
 test("complete fallback runs only pnpm check and reports its reason and failing step", () =>
   repository((cwd) => {
     write(cwd, "unknown-input", "unknown\n");
@@ -602,8 +589,14 @@ test("CLI uses its own linked worktree rather than the caller's cwd", () =>
 test("root complete entry runs the shared list once, in order, without selection", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const commands = COMPLETE.map((check) => [check.command, ...check.args].join(" "));
-  assert.deepEqual(commands.slice(0, 3), pkg.scripts["check:base"].split(" && "));
-  assert.equal(commands.at(-1), "pnpm check:selector");
+  assert.deepEqual(commands, [
+    ...pkg.scripts["check:base"].split(" && "),
+    ...OMP_COMPONENTS.flatMap((component) => [
+      `pnpm --dir projects/${component} run typecheck`,
+      `pnpm --dir projects/${component} run test`,
+    ]),
+    "pnpm check:selector",
+  ]);
   assert.equal(new Set(COMPLETE.map((check) => check.id)).size, COMPLETE.length);
   for (const command of commands) assert.doesNotMatch(command, /^pnpm check(?::changed)?$/);
 
