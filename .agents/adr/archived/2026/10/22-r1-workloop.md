@@ -91,7 +91,7 @@ Other Harnesses use the complete Skill and select operations through natural lan
 
 ### Specifications
 
-The [component Spec](../../../../spec/workloop.md) states its goals, boundaries, and observable outcomes; the Skills and [component documentation](../../../../../projects/workloop/README.md) own operation and usage details. Keep the Spec aligned with the delivered capability.
+The [component Spec](https://github.com/ruokee/ruokee-agent-kit/blob/abcad64919f5ba991bd11ee5d754fbb1663d4441/.agents/spec/workloop.md) states its goals, boundaries, and observable outcomes; the Skills and [component documentation](https://github.com/ruokee/ruokee-agent-kit/blob/abcad64919f5ba991bd11ee5d754fbb1663d4441/projects/workloop/README.md) own operation and usage details. Keep the Spec aligned with the delivered capability.
 
 The [Skill layout decision](../08/20-r2-skill-variants.md#changes) keeps project-owned Skills within their component and preserves the ordinary same-name language-variant rule. Dependencies remain declared by name. Repository checks format the registered component Markdown without adding runtime checks; the package manifest and unregistered inputs retain complete-check fallback.
 

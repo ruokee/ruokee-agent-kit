@@ -4,7 +4,7 @@ Decision owner: Ruokee
 Decision writer: OMP GPT-6 Astra
 Reverses: [workloop](../../../archived/2026/10/22-r1-workloop.md)
 Archived: 2026-11-09
-Reversed by: [workloop](../../../decision/2026/10/22-workloop.md)
+Reversed by: [workloop](./22-r3-workloop.md)
 
 English | [中文](./22-r2-workloop.zh.md)
 
@@ -38,7 +38,7 @@ No new arguments does not erase sufficient current conversation or Task context.
 
 ### Operations
 
-Expose `clarify`, `exec`, `verify`, `ship`, and `supervise`, with complete behavior in the [component specification](../../../../spec/workloop.md) and executable guidance in the [component](../../../../../projects/workloop/README.md).
+Expose `clarify`, `exec`, `verify`, `ship`, and `supervise`, with complete behavior in the [component specification](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.md) and executable guidance in the [component](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/projects/workloop/README.md).
 
 Clarify resolves goals, necessary investigation and design, consequential choices, and a separate Plan without granting execution. Execute implements in the current session; Supervise schedules independent Workers without implementing. Both continue the authorized Plan unless explicitly narrowed. A Worker stops at its assigned boundary without narrowing the owner's scope.
 
@@ -50,7 +50,7 @@ Check is implicit preparation, not another required entry. Material and design d
 
 Keep results in their owning tk Task, with a separate `plan.md` for every executable Task, including one-unit work. Plans preserve stable unit labels, completed results, and child ownership. Units deliver complete independently assessable results. Optional activities need no empty material.
 
-Separate goal, design, implementation evidence, self-check, independent assessment, and delivery records. Preserve earlier candidate-bound assessments and failures without renaming historical files for uniformity. Executed Markdown is an implementation candidate. The [specification](../../../../spec/workloop.md#materials) defines required material contents; component instructions define their use.
+Separate goal, design, implementation evidence, self-check, independent assessment, and delivery records. Preserve earlier candidate-bound assessments and failures without renaming historical files for uniformity. Executed Markdown is an implementation candidate. The [specification](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.md#materials) defines required material contents; component instructions define their use.
 
 Saving follows effective permission and narrower no-write or conversation-only limits. Stable results belong in ordinary materials; live role routes, temporary grants, and pending assignments belong in recoverable session state. Saving materials grants no implementation or lifecycle authority.
 
@@ -104,9 +104,9 @@ Retire old workloop package resources and owned same-name file commands before d
 
 ### Specifications
 
-The [component Spec](../../../../spec/workloop.md) states targets and observable acceptance; Skills and [component documentation](../../../../../projects/workloop/README.md) own operation and usage details. Keep these contracts aligned.
+The [component Spec](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.md) states targets and observable acceptance; Skills and [component documentation](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/projects/workloop/README.md) own operation and usage details. Keep these contracts aligned.
 
-The [Skill layout decision](../../../decision/2026/08/20-skill-variants.md) keeps component-owned Skills in the project and leaves ordinary same-name variants unchanged. Repository checks format registered component Markdown, including all Markdown in either known language Skill's shared reference directory without per-file registration, and language Prompt paths. This adds no workflow runtime checks. Unknown operations or languages, legacy command paths, non-Markdown files, shared inputs, and mixed unknown changes retain complete-check fallback.
+The [Skill layout decision](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/adr/decision/2026/08/20-skill-variants.md) keeps component-owned Skills in the project and leaves ordinary same-name variants unchanged. Repository checks format registered component Markdown, including all Markdown in either known language Skill's shared reference directory without per-file registration, and language Prompt paths. This adds no workflow runtime checks. Unknown operations or languages, legacy command paths, non-Markdown files, shared inputs, and mixed unknown changes retain complete-check fallback.
 
 ## Alternatives considered
 

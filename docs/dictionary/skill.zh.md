@@ -12,7 +12,7 @@
 
 ## 示例
 
-`workloop` 由用户调用，带有自己的 `SKILL.md` 和辅助文件。
+[`tk-cli-zh` Skill](../../projects/tk/skills/tk-cli-zh/SKILL.md) 指导 Agent 使用公开的 `tk` 命令。
 
 ## 避免用词
 

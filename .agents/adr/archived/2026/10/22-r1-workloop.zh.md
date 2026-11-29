@@ -91,7 +91,7 @@ OMP 额外提供原生资源包，包含两种完整 Skill，以及 `/wl-clarify
 
 ### 规格
 
-[组件 Spec](../../../../spec/workloop.zh.md) 定义目标、边界及可观察结果，Skill 与[组件文档](../../../../../projects/workloop/README.zh.md)维护操作和使用细节。规格随交付能力同步维护。
+[组件 Spec](https://github.com/ruokee/ruokee-agent-kit/blob/abcad64919f5ba991bd11ee5d754fbb1663d4441/.agents/spec/workloop.zh.md) 定义目标、边界及可观察结果，Skill 与[组件文档](https://github.com/ruokee/ruokee-agent-kit/blob/abcad64919f5ba991bd11ee5d754fbb1663d4441/projects/workloop/README.zh.md)维护操作和使用细节。规格随交付能力同步维护。
 
 [Skill 布局决定](../08/20-r2-skill-variants.zh.md#变更)将项目组件包含的 Skill 保留在组件内部，普通同名语言变体规则保持不变。依赖仍按名称声明。仓库检查对已登记组件 Markdown 执行格式检查，不增加运行时检查；包清单和未登记输入保留完整检查回退。
 

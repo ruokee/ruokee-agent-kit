@@ -4,7 +4,7 @@ Decision owner: Ruokee
 Decision writer: OMP GPT-6 Astra
 Reverses: [workloop](../../../archived/2026/10/22-r1-workloop.zh.md)
 Archived: 2026-11-09
-Reversed by: [workloop](../../../decision/2026/10/22-workloop.zh.md)
+Reversed by: [workloop](./22-r3-workloop.zh.md)
 
 [English](./22-r2-workloop.md) | 中文
 
@@ -38,7 +38,7 @@ tk 是按名称和公开接口使用的必需依赖，不导入实现或引用�
 
 ### 操作
 
-提供 `clarify`、`exec`、`verify`、`ship` 和 `supervise`，完整行为由[组件规格](../../../../spec/workloop.zh.md)承载，可执行指导由[组件](../../../../../projects/workloop/README.zh.md)提供。
+提供 `clarify`、`exec`、`verify`、`ship` 和 `supervise`，完整行为由[组件规格](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.zh.md)承载，可执行指导由[组件](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/projects/workloop/README.zh.md)提供。
 
 Clarify 明确目标、必要调研与设计、重要选择和独立 Plan，不授予执行权。Execute 在当前会话实现，Supervise 调度独立 Worker 而不实现。没有明确收窄时，两者连续完成获授权 Plan。Worker 在分派边界停止，不收窄负责人的总体范围。
 
@@ -50,7 +50,7 @@ Check 是隐含准备活动，不另设必需入口。材料及设计缺陷返�
 
 结果保存在所属 tk Task。每个执行任务都有独立 `plan.md`，单单元任务也不例外。Plan 保留稳定单元标签、已完成结果及子任务归属，单元交付可独立评估的完整结果。可选活动不要求空材料。
 
-目标、设计、实施证据、自检、独立评估及交付记录分别负责。保留历史候选评估及失败，不为命名统一迁移旧文件。执行产出的 Markdown 属于实现候选。[规格](../../../../spec/workloop.zh.md#材料)定义材料必要内容，组件指令说明用法。
+目标、设计、实施证据、自检、独立评估及交付记录分别负责。保留历史候选评估及失败，不为命名统一迁移旧文件。执行产出的 Markdown 属于实现候选。[规格](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.zh.md#材料)定义材料必要内容，组件指令说明用法。
 
 保存遵循有效许可及更窄的不写入、仅对话限制。稳定结果归普通材料，实时角色路由、临时授权和待完成分派归可恢复会话状态。保存材料不授予实现或生命周期权限。
 
@@ -104,9 +104,9 @@ Setup 经简短条件入口路由提供，不是安装或普通使用前置。�
 
 ### 规格
 
-[组件 Spec](../../../../spec/workloop.zh.md) 定义目标和可观察验收，Skill 与[组件文档](../../../../../projects/workloop/README.zh.md)负责操作及使用细节，保持这些合同一致。
+[组件 Spec](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/spec/workloop.zh.md) 定义目标和可观察验收，Skill 与[组件文档](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/projects/workloop/README.zh.md)负责操作及使用细节，保持这些合同一致。
 
-[Skill 布局决定](../../../decision/2026/08/20-skill-variants.zh.md)将组件 Skill 保留在项目内，普通同名语言变体规则不变。仓库检查格式化已登记组件 Markdown，包括两种已知语言 Skill 的共享 Reference 目录内全部 Markdown 和语言 Prompt 路径，Reference 无需逐文件登记。不增加工作流运行时检查。未知操作或语言、旧命令路径、非 Markdown 文件、共享输入及混合未知变更仍完整回退。
+[Skill 布局决定](https://github.com/ruokee/ruokee-agent-kit/blob/297d1b3e4a7d521053f5c6f9852eb293878417c7/.agents/adr/decision/2026/08/20-skill-variants.zh.md)将组件 Skill 保留在项目内，普通同名语言变体规则不变。仓库检查格式化已登记组件 Markdown，包括两种已知语言 Skill 的共享 Reference 目录内全部 Markdown 和语言 Prompt 路径，Reference 无需逐文件登记。不增加工作流运行时检查。未知操作或语言、旧命令路径、非 Markdown 文件、共享输入及混合未知变更仍完整回退。
 
 ## 考虑过的替代方案
 

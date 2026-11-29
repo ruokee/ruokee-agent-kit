@@ -14,7 +14,7 @@ Components are self-contained, so each installs and ships without the rest of th
 
 ## Example
 
-`workloop` is a Skill component. `tk` is an executable and host package. Both have their own directory, documentation, and version.
+[`tk`](../../projects/tk/README.md) is an executable and host package with its own directory, documentation, and version.
 
 ## Avoid
 

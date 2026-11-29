@@ -14,7 +14,7 @@ A public Skill may include references, workflows, examples, and a glossary. Its 
 
 ## Example
 
-`workloop` is user-invoked and has its own `SKILL.md` and supporting files.
+The [`tk-cli` Skill](../../projects/tk/skills/tk-cli/SKILL.md) guides Agents using the public `tk` command.
 
 ## Avoid
 

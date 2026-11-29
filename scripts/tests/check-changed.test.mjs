@@ -132,107 +132,6 @@ test("only registered explanatory Markdown is formatting-only", () => {
     assert.equal(selectChecks([path]).full, true, path);
 });
 
-test("workloop classifies shared reference Markdown without filename registration", () => {
-  const operations = ["clarify", "exec", "verify", "ship", "supervise"];
-  const files = [
-    "SKILL.md",
-    "setup.md",
-    ...operations.map((operation) => `operations/${operation}.md`),
-    ...["task", "self-check", "roles", "collaboration", "execution", "new", "nested/guide", "a\nb"].map(
-      (reference) => `references/${reference}.md`,
-    ),
-  ];
-  const paths = [
-    "projects/workloop/README.md",
-    "projects/workloop/README.zh.md",
-    ...files.map((file) => `projects/workloop/skills/workloop/${file}`),
-    ...files.map((file) => `projects/workloop/variants-zh/skills/workloop-zh/${file}`),
-    ...operations.map((operation) => `projects/workloop/prompts/wl-${operation}.md`),
-    ...operations.map((operation) => `projects/workloop/variants-zh/prompts/wl-${operation}.md`),
-  ];
-  const plan = selectChecks(paths);
-  assert.equal(plan.full, false);
-  assert.deepEqual(plan.ids, []);
-  assert.deepEqual(plan.markdown, [...paths].sort());
-  assert.deepEqual(
-    buildCommands(plan, ROOT).map((command) => command.id),
-    ["markdown"],
-  );
-});
-
-test("workloop unregistered inputs force complete fallback even in mixed changes", () => {
-  for (const path of [
-    "package.json",
-    "README.txt",
-    "docs/new.md",
-    "docs/installation.md",
-    "docs/installation.zh.md",
-    "commands/wl-new.md",
-    "commands/wl-exec.md",
-    "prompts/workloop/wl-new.md",
-    "prompts/workloop/wl-clarify.md",
-    "prompts/workloop-zh/wl-clarify.md",
-    "prompts/wl-new.md",
-    "variants-zh/prompts/wl-new.md",
-    "prompts/other/wl-exec.md",
-    "skills/other/SKILL.md",
-    "skills/workloop-zh/SKILL.md",
-    "skills/workloop/references/new.json",
-    "skills/workloop-fr/references/new.md",
-    "skills/workloop/unknown.md",
-    "variants-zh/skills/workloop/SKILL.md",
-    "variants-zh/skills/workloop-zh/unknown.md",
-    "skills/workloop/operations/new.md",
-    "src/prompt.md",
-  ]) {
-    const plan = selectChecks([
-      "projects/workloop/README.md",
-      "projects/omp-qol/src/code.ts",
-      `projects/workloop/${path}`,
-    ]);
-    assert.equal(plan.full, true, path);
-    assert.deepEqual(
-      buildCommands(plan, ROOT).map((command) => command.id),
-      ["complete"],
-    );
-  }
-});
-
-test("workloop Markdown joins existing consumers without duplicate checks", () => {
-  const paths = [
-    "projects/workloop/variants-zh/skills/workloop-zh/operations/exec.md",
-    "docs/installation.md",
-    "projects/omp-qol/src/code.ts",
-    "projects/omp-qol/test/code.ts",
-  ];
-  const plan = selectChecks([...paths, ...paths]);
-  assert.equal(plan.full, false);
-  assert.deepEqual(plan.ids, ["omp-qol:typecheck", "omp-qol:test", "skills"]);
-  assert.deepEqual(plan.markdown, [paths[1], paths[0]]);
-});
-
-test("removed workloop Markdown keeps rename destinations in classification", () =>
-  repository(
-    (cwd) => {
-      git(cwd, "switch", "-qc", "feature");
-      git(cwd, "rm", "projects/workloop/README.md");
-      const deleted = selectChecks(collectChanges(cwd).paths);
-      assert.equal(deleted.full, false);
-      assert.deepEqual(buildCommands(deleted, cwd), []);
-      git(cwd, "mv", "projects/workloop/prompts/wl-exec.md", "projects/workloop/prompts/wl-unknown.md");
-      const renamed = selectChecks(collectChanges(cwd).paths);
-      assert.equal(renamed.full, true);
-      assert.deepEqual(
-        buildCommands(renamed, cwd).map((command) => command.id),
-        ["complete"],
-      );
-    },
-    {
-      "projects/workloop/README.md": "# workloop\n",
-      "projects/workloop/prompts/wl-exec.md": "Execute the requested Task.\n",
-    },
-  ));
-
 test("internal Skill Markdown selects only formatting and keeps full-check boundaries", () => {
   const paths = [".agents/skills/maintain-adr/SKILL.md", ".agents/skills/maintain-adr/references/records.md"];
   repository((cwd) => {
@@ -298,9 +197,10 @@ test("context cutover selects both component checks and deduplicates shared path
   ]);
 });
 
-test("deleted context package paths require complete fallback", () => {
+test("deleted component paths require complete fallback", () => {
   assert.equal(selectChecks(["projects/omp-smart-cache/src/runtime.ts"]).full, true);
   assert.equal(selectChecks(["projects/omp-context-pin/src/extension.ts"]).full, true);
+  assert.equal(selectChecks(["projects/workloop/README.md"]).full, true);
 });
 
 test("tk packaging trees select Rust, installation docs select Skill checks", () => {

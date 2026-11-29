@@ -20,8 +20,6 @@ I also use Pi, Claude Code, and Codex.
 
 For general-purpose Skills, see [rstack](https://github.com/ruokee/rstack).
 
-- **[workloop](./projects/workloop/README.md)** guides new tk Tasks through goal clarification, planning, execution, independent verification, and project-defined delivery. Install one complete `workloop` or `workloop-zh` Skill for natural-language use across Harnesses; OMP also accepts five matching language-specific `/wl-*` Prompt templates through direct file installation.
-
 ### Extensions
 
 Standalone plugins and extensions that add or adjust Harness functionality.

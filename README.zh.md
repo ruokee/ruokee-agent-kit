@@ -20,8 +20,6 @@ Ruokee Agent Kit 只收录我为自己开发、也愿意公开维护的能力。
 
 通用 Skill 见 [rstack](https://github.com/ruokee/rstack)。
 
-- **[workloop](./projects/workloop/README.zh.md)**：引导新 tk Task 完成目标澄清、规划、执行、独立核验及项目定义的交付。安装一套完整的 `workloop` 或 `workloop-zh` Skill，即可以自然语言跨 Harness 使用；OMP 另通过文件直装接收五个同语言 `/wl-*` Prompt 模板。
-
 ### 扩展
 
 为 Harness 增加或调整功能的独立插件与扩展。
