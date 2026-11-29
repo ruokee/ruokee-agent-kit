@@ -12,7 +12,7 @@
 
 ## 示例
 
-`python-engineering` 是 Agent 调用技能，带有自己的 `SKILL.md` 和辅助文件。
+`workloop` 由用户调用，带有自己的 `SKILL.md` 和辅助文件。
 
 ## 避免用词
 

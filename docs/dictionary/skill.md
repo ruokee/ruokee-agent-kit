@@ -14,7 +14,7 @@ A public Skill may include references, workflows, examples, and a glossary. Its 
 
 ## Example
 
-`python-engineering` is Agent-invoked and has its own `SKILL.md` and supporting files.
+`workloop` is user-invoked and has its own `SKILL.md` and supporting files.
 
 ## Avoid
 

@@ -2,11 +2,11 @@
 
 [English](./installation.md) | 中文
 
-本指南只覆盖本仓库的普通 Skill。以独立项目形式维护的组件位于 `projects/`，安装与更新说明由各自的组件文档维护。
+当前检出版本不分发普通 Skill。要检查或安装 Kit 的普通 Skill，请使用仍包含该 Skill 源码的检出版本。`projects/` 下的组件各有安装说明。
 
 ## 选择要安装的内容
 
-[仓库 README](../README.zh.md#功能列表) 列出全部能力并链接每个 Skill。安装前先阅读该 Skill 的 `SKILL.md`；Skill 依靠 frontmatter 中的 description 被选中。
+将每个示例中的 `<Skill 名称>` 替换为该 Skill 的目录名。安装前先阅读其 `SKILL.md`；宿主根据 frontmatter 中的 description 选择 Skill。
 
 普通 Skill 是一个包含 `SKILL.md` 的目录，需要时还包含自己的 references、workflow 和 glossary。安装会复制整个目录。
 
@@ -41,10 +41,11 @@ $HOME/.omp/agent/skills
 
 ```sh
 sh scripts/skills.sh check --target "$HOME/.omp/agent/skills"
-sh scripts/skills.sh check python-engineering --language zh --target "$HOME/.omp/agent/skills"
+name='<Skill 名称>'
+sh scripts/skills.sh check "$name" --language zh --target "$HOME/.omp/agent/skills"
 ```
 
-不带 Skill 名称时，`check` 比较该根目录下已安装的每个 Skill，并把其余部分汇总为数量。带名称时，只比较指定 Skill，并报告指定但不存在的 Skill。
+不带 Skill 名称时，`check` 从所选语言的 Kit 源码中枚举 Skill，比较对应的已安装副本，并统计源码中尚未安装的 Skill。带名称时，只检查指定的源码，并报告其中哪些尚未安装。
 
 `check` 是只读操作，不创建目标、备份或状态文件。对每个 Skill，它输出源路径与目标路径、`SKILL.md` 中声明的版本（`metadata.version`，缺失时为 `unknown`）以及内容状态：
 
@@ -59,7 +60,8 @@ sh scripts/skills.sh check python-engineering --language zh --target "$HOME/.omp
 ## 安装 Skill
 
 ```sh
-sh scripts/skills.sh install python-engineering --language en --target "$HOME/.omp/agent/skills"
+name='<Skill 名称>'
+sh scripts/skills.sh install "$name" --language en --target "$HOME/.omp/agent/skills"
 ```
 
 目标不存在时，`install` 复制完整的 Skill 目录。目标与来源一致时，报告 `no change` 并且不做任何写入。目标存在但内容不同时，它不做修改并停止，同时打印查看差异和替换的命令。
@@ -67,7 +69,8 @@ sh scripts/skills.sh install python-engineering --language en --target "$HOME/.o
 替换需要单独授权：
 
 ```sh
-sh scripts/skills.sh install python-engineering --language en --target "$HOME/.omp/agent/skills" --replace
+name='<Skill 名称>'
+sh scripts/skills.sh install "$name" --language en --target "$HOME/.omp/agent/skills" --replace
 ```
 
 `--replace` 先把当前目标复制到备份目录，再整体替换该目录。只存在于目标中的文件会随之被清除，这正是更新到更新版本所需要的行为。替换不会合并目录。命令会打印备份路径，并指向[恢复备份](#恢复备份)中的还原步骤。
@@ -76,9 +79,12 @@ sh scripts/skills.sh install python-engineering --language en --target "$HOME/.o
 
 ## 卸载
 
+可以用当前检出版本卸载已有的 Skill。如需在卸载前比对，请使用仍包含该 Skill 源码的版本。
+
 ```sh
-sh scripts/skills.sh uninstall python-engineering --target "$HOME/.omp/agent/skills"
-sh scripts/skills.sh uninstall python-engineering --target "$HOME/.omp/agent/skills" --yes
+name='<Skill 名称>'
+sh scripts/skills.sh uninstall "$name" --target "$HOME/.omp/agent/skills"
+sh scripts/skills.sh uninstall "$name" --target "$HOME/.omp/agent/skills" --yes
 ```
 
 第一条命令只打印准确的目标路径并停止。删除需要 `--yes`，它只确认该目标。
@@ -132,14 +138,16 @@ holding=$(mktemp -d "$backup/restore.XXXXXX") &&
 手工复制与脚本安装效果相同：
 
 ```sh
+name='<Skill 名称>'
 mkdir -p "$HOME/.omp/agent/skills"
-cp -R skills/python-engineering "$HOME/.omp/agent/skills/"
+cp -R "skills/$name" "$HOME/.omp/agent/skills/"
 ```
 
 对于会跟随链接的 Skill 根目录，顶层符号链接同样可用：
 
 ```sh
-ln -s "$PWD/skills/python-engineering" "$HOME/.omp/agent/skills/python-engineering"
+name='<Skill 名称>'
+ln -s "$PWD/skills/$name" "$HOME/.omp/agent/skills/$name"
 ```
 
 链接安装没有独立副本：内容就是检出目录，执行 `git pull` 后随之变化。`check` 会标注链接目标、比较其解析后的内容，并把失效链接视为差异。`uninstall` 只移除链接。
@@ -159,7 +167,7 @@ ln -s "$PWD/skills/python-engineering" "$HOME/.omp/agent/skills/python-engineeri
 - 脚本只管理普通 Skill 目录，不管理 `projects/` 下的组件，不修改 Harness 配置，也不拉取 Git。
 - 会写入本仓库源码的操作会在创建任何内容前被拒绝：目标根目录等于、包含或位于 `skills/` 或 `variants/zh/skills/` 之内，以及位于这两棵目录树下的备份位置。无论 `--language` 选择哪种语言，两种语言的源码树都受保护。Skill 条目本身是符号链接时仍按链接替换或移除，链接指向的目录绝不会被写入。
 - 缺失部分包含 `.` 或 `..` 的路径按字面保留并直接拒绝，不做折叠：命令返回 `2`、指出该分量并且不创建任何内容。折叠此类路径得到的解析结果与文件系统解析实际写入路径的结果可能不同。
-- `check` 和 `install` 读取脚本自身所在的检出目录，因此结果始终对应该克隆。要比较更新的内容，请先在该克隆中执行 `git pull`。
+- 执行 `check` 或 `install` 时，请从你要使用的 Kit 版本运行脚本。该版本须包含所选语言的 Skill 源码。
 
 ## 相关材料
 

@@ -29,3 +29,9 @@ Reverses: [通用 Skill](../../../archived/2026/11/13-r1-generic-skills.zh.md)
 需要架构、代码审查、调研或写作指导的读者从 rstack 安装。本仓库的能力索引、安装示例和 Skill 检查只覆盖剩余 Skill。
 
 这六项 Skill 退出本仓库的发布和验证范围。架构、代码审查、调研和写作指导的更新由 rstack 发布。
+
+## 变更
+
+### 2026-11-29 Python 工程
+
+[rstack](https://github.com/ruokee/rstack) 在实验性 Skill 列表中维护 `python-engineering` 的中英文包。Kit 移除两份副本。Kit 的 `projects/` 下的组件保持原样。

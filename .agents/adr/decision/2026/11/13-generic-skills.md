@@ -29,3 +29,9 @@ None
 Readers who need architecture, code review, research, or writing guidance install it from rstack. This repository's capability index, installation examples, and Skill checks cover only the remaining Skills.
 
 The six Skills are outside this repository's release and validation scope. Updates to the architecture, code review, research, and writing guidance ship through rstack.
+
+## Changes
+
+### 2026-11-29 Python engineering
+
+[rstack](https://github.com/ruokee/rstack) maintains the English and Chinese `python-engineering` packages in its experimental Skill catalog. Kit drops both copies. The change leaves Kit components under `projects/` in place.

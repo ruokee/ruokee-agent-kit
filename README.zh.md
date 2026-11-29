@@ -18,15 +18,9 @@ Ruokee Agent Kit 只收录我为自己开发、也愿意公开维护的能力。
 
 ### Skills
 
-Skill 见 [rstack](https://github.com/ruokee/rstack)。
-
-**由用户触发的**
+通用 Skill 见 [rstack](https://github.com/ruokee/rstack)。
 
 - **[workloop](./projects/workloop/README.zh.md)**：引导新 tk Task 完成目标澄清、规划、执行、独立核验及项目定义的交付。安装一套完整的 `workloop` 或 `workloop-zh` Skill，即可以自然语言跨 Harness 使用；OMP 另通过文件直装接收五个同语言 `/wl-*` Prompt 模板。
-
-**由 Agent 触发的**
-
-- **[python-engineering](./skills/python-engineering/SKILL.md)**：涵盖 Python 项目结构、版本与依赖策略、类型注解、测试、标准库选择、工具链和 Python 专项代码审查。 [中文变体](./variants/zh/skills/python-engineering/SKILL.md)
 
 ### 扩展
 
@@ -44,7 +38,7 @@ Skill 见 [rstack](https://github.com/ruokee/rstack)。
 
 ## 安装
 
-Skill 安装与下方的开发环境准备相互独立。普通 Skill 见[安装 Skill](./docs/installation.zh.md)。
+管理从 Kit 旧版本获取的普通 Skill，请参阅[安装 Skill](./docs/installation.zh.md)。
 
 以独立项目形式维护的组件，其构建和安装要求见各自的 README。tk 运行时与 CLI Skill 分别安装。
 

@@ -18,15 +18,9 @@ I also use Pi, Claude Code, and Codex.
 
 ### Skills
 
-See [rstack](https://github.com/ruokee/rstack) for Skills.
-
-**User-invoked**
+For general-purpose Skills, see [rstack](https://github.com/ruokee/rstack).
 
 - **[workloop](./projects/workloop/README.md)** guides new tk Tasks through goal clarification, planning, execution, independent verification, and project-defined delivery. Install one complete `workloop` or `workloop-zh` Skill for natural-language use across Harnesses; OMP also accepts five matching language-specific `/wl-*` Prompt templates through direct file installation.
-
-**Agent-invoked**
-
-- **[python-engineering](./skills/python-engineering/SKILL.md)** covers Python project structure, version and dependency policy, typing, testing, standard-library choices, tooling, and Python-specific code review. [Chinese variant](./variants/zh/skills/python-engineering/SKILL.md)
 
 ### Extensions
 
@@ -44,7 +38,7 @@ Standalone plugins and extensions that add or adjust Harness functionality.
 
 ## Install
 
-Skill installation is separate from the development setup below. Follow [Installing Skills](./docs/installation.md) for ordinary Skills.
+To manage ordinary Skills from an earlier Kit revision, see [Installing Skills](./docs/installation.md).
 
 Follow each project component's README for its build and installation requirements. Install the tk runtime separately from its CLI Skill.
 
