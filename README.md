@@ -18,17 +18,15 @@ I also use Pi, Claude Code, and Codex.
 
 ### Skills
 
-These are the Skills I use in my daily work. More general-purpose Skills live in [rstack](https://github.com/ruokee/rstack).
+See [rstack](https://github.com/ruokee/rstack) for Skills.
 
 **User-invoked**
 
-- **[grill-me](./skills/grill-me/SKILL.md)** turns an incomplete idea or existing plan into shared understanding and an action-ready specification through evidence-first question rounds. It maintains a durable record and global question numbering while checking requirements, preferences, and assumptions. Invoke it explicitly with `/skill:grill-me`; ordinary planning and review requests do not activate it. [Chinese variant](./variants/zh/skills/grill-me/SKILL.md)
 - **[workloop](./projects/workloop/README.md)** guides new tk Tasks through goal clarification, planning, execution, independent verification, and project-defined delivery. Install one complete `workloop` or `workloop-zh` Skill for natural-language use across Harnesses; OMP also accepts five matching language-specific `/wl-*` Prompt templates through direct file installation.
 
 **Agent-invoked**
 
 - **[python-engineering](./skills/python-engineering/SKILL.md)** covers Python project structure, version and dependency policy, typing, testing, standard-library choices, tooling, and Python-specific code review. [Chinese variant](./variants/zh/skills/python-engineering/SKILL.md)
-- **[msgspec](./skills/msgspec/SKILL.md)** covers struct definitions, type validation, serialization, and deserialization with `msgspec`. [Chinese variant](./variants/zh/skills/msgspec/SKILL.md)
 
 ### Extensions
 

@@ -14,7 +14,7 @@ A public Skill may include references, workflows, examples, and a glossary. Its 
 
 ## Example
 
-`python-engineering` is Agent-invoked; `grill-me` is user-invoked. Both carry their own `SKILL.md` and supporting files.
+`python-engineering` is Agent-invoked and has its own `SKILL.md` and supporting files.
 
 ## Avoid
 
@@ -26,7 +26,7 @@ The parent directory that contains installed Skills, each at `<skill root>/<name
 
 ## User-invoked
 
-A Skill invocation mode that requires an explicit user command, such as `/skill:grill-me`. The model does not load the Skill on its own.
+A Skill invocation mode that requires an explicit user command. The model does not load the Skill on its own.
 
 ## Agent-invoked
 

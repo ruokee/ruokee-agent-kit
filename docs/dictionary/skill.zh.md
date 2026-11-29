@@ -12,7 +12,7 @@
 
 ## 示例
 
-`python-engineering` 是 Agent 调用技能，`grill-me` 是用户调用技能。两者都带有自己的 `SKILL.md` 和辅助文件。
+`python-engineering` 是 Agent 调用技能，带有自己的 `SKILL.md` 和辅助文件。
 
 ## 避免用词
 
@@ -24,7 +24,7 @@
 
 ## 用户调用
 
-用户调用（user-invoked）是需要用户显式命令才会加载的技能调用方式，例如 `/skill:grill-me`。模型不会自行加载这类技能。
+用户调用（user-invoked）是需要用户显式命令才会加载的技能调用方式。模型不会自行加载这类技能。
 
 ## Agent 调用
 

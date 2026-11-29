@@ -44,7 +44,7 @@ A property of a distributable component: its files reference only files inside t
 
 **[user-invoked](./skill.md#user-invoked)**（用户调用）
 
-A Skill invocation mode that requires an explicit user command, such as `/skill:grill-me`.
+A Skill invocation mode that requires an explicit user command.
 
 **[Agent-invoked](./skill.md#agent-invoked)**（Agent 调用）
 

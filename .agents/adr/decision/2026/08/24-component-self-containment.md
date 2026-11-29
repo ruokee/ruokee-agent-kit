@@ -22,7 +22,7 @@ Internal project maintenance Skills under `.agents/skills/` are repository mater
 
 A repository file reference inside a distributed component must resolve within that component's directory. This covers Markdown links, written file paths, imports, package dependencies, and runtime file reads. A component must not link to, import, or read another repository component's files or package, or depend on repository support files outside its directory. A source-root prefix or an absolute path does not make an outside target part of the component.
 
-Component text may name another component, tool, or Skill, declare it as a prerequisite, and instruct its use by name or through a public interface, including loading a Skill such as `skill://grill-me`. A declared prerequisite is not a file or code dependency. The component does not need to bundle the prerequisite, copy its implementation, or provide a fallback. A prerequisite must be stated explicitly rather than implied by a link into another component's files.
+Component text may name another component, tool, or Skill, declare it as a prerequisite, and instruct its use by name or through a public interface, including loading a Skill such as `skill://python-engineering`. A declared prerequisite is not a file or code dependency. The component does not need to bundle the prerequisite, copy its implementation, or provide a fallback. A prerequisite must be stated explicitly rather than implied by a link into another component's files.
 
 Self-containment means the component's file set is complete, installs independently, has a determinate version, and can be read on its own. It does not mean the component has no runtime prerequisites; its full function may depend on a declared prerequisite.
 

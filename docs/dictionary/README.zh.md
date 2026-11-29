@@ -44,7 +44,7 @@
 
 **[用户调用](./skill.zh.md#用户调用)**（user-invoked）
 
-需要用户显式命令才会加载的技能调用方式，例如 `/skill:grill-me`。
+需要用户显式命令才会加载的技能调用方式。
 
 **[Agent 调用](./skill.zh.md#agent-调用)**（Agent-invoked）
 
