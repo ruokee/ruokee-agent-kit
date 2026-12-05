@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { resolveApproval } from "@oh-my-pi/pi-coding-agent/tools/approval";
-import { MAX_ENTRY_BYTES } from "../../src/pin/limits.ts";
 import type { PinRequest } from "../../src/pin/envelope.ts";
 import type { PinEnvironment } from "../../src/pin/operations.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE, type PinRecord } from "../../src/pin/record.ts";
@@ -16,6 +15,7 @@ function environment(overrides: Partial<PinEnvironment> = {}) {
   let operationCounter = 0;
   let entryCounter = 0;
   const env: PinEnvironment = {
+    maxBytes: 4096,
     reader: { getBranch: () => journal, getEntries: () => journal },
     append: (record) => {
       journal.push({ id: `j-${journal.length + 1}`, type: "custom", customType: RECORD_TYPE, data: record });
@@ -143,7 +143,7 @@ describe("runAction", () => {
   });
 
   test("refuses an empty or oversized body before anything is written", () => {
-    for (const content of ["", "x".repeat(MAX_ENTRY_BYTES + 1)]) {
+    for (const content of ["", "x".repeat(4097)]) {
       const { env, journal } = environment();
       const outcome = runAction(env, { action: "create", content }, "call-1");
       expect(outcome.ok).toBe(false);

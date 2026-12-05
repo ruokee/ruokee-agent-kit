@@ -1,8 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_BRANCH_BYTES, MAX_ENTRY_BYTES, byteLength } from "../../src/pin/limits.ts";
+import { byteLength } from "../../src/pin/limits.ts";
 import { changeText } from "../../src/pin/projection.ts";
 import { PROJECTION_TYPE, RECORD_SCHEMA_VERSION, RECORD_TYPE, type PinRecord } from "../../src/pin/record.ts";
-import { type JournalEntry, planCreate, planDelete, planUpdate, replay } from "../../src/pin/state.ts";
+import {
+  type JournalEntry,
+  planCreate as createAtLimit,
+  planDelete,
+  planUpdate as updateAtLimit,
+  replay,
+} from "../../src/pin/state.ts";
+
+const LIMIT = 4096;
+const planCreate = createAtLimit.bind(undefined, LIMIT);
+const planUpdate = updateAtLimit.bind(undefined, LIMIT);
 
 function record(overrides: Partial<PinRecord> = {}): PinRecord {
   return {
@@ -489,32 +499,32 @@ describe("planCreate", () => {
   });
 
   test("accepts a body of exactly the entry limit", () => {
-    const body = "a".repeat(MAX_ENTRY_BYTES);
+    const body = "a".repeat(LIMIT);
     const plan = planCreate(fresh(), { operationId: 1, entryId: 1, body, source: "user" });
     expect(plan.kind).toBe("append");
   });
 
   test("rejects one byte above the entry limit", () => {
-    const body = "a".repeat(MAX_ENTRY_BYTES + 1);
+    const body = "a".repeat(LIMIT + 1);
     const plan = planCreate(fresh(), { operationId: 1, entryId: 1, body, source: "user" });
     expect(plan.kind).toBe("reject");
     if (plan.kind !== "reject") throw new Error("expected a rejection");
     expect(plan.error.code).toBe("capacity");
     expect(plan.error.capacity).toEqual({
       limit: "entry",
-      limitBytes: MAX_ENTRY_BYTES,
+      limitBytes: LIMIT,
       currentBytes: 0,
       replacedBytes: 0,
-      bodyBytes: MAX_ENTRY_BYTES + 1,
-      attemptedBytes: MAX_ENTRY_BYTES + 1,
+      bodyBytes: LIMIT + 1,
+      attemptedBytes: LIMIT + 1,
       excessBytes: 1,
     });
   });
 
   test("measures multi-byte bodies in UTF-8 bytes", () => {
     const char = "汉"; // three bytes each
-    const exact = char.repeat(MAX_ENTRY_BYTES / 3) + "a";
-    expect(byteLength(exact)).toBe(MAX_ENTRY_BYTES);
+    const exact = char.repeat(1365) + "a";
+    expect(byteLength(exact)).toBe(LIMIT);
     expect(planCreate(fresh(), { operationId: 1, entryId: 1, body: exact, source: "user" }).kind).toBe("append");
 
     const over = `${exact}${char}`;
@@ -523,29 +533,19 @@ describe("planCreate", () => {
   });
 
   test("rejects a body that overflows the branch total", () => {
-    const body = "a".repeat(MAX_ENTRY_BYTES);
-    let state = fresh();
-    for (let index = 1; index <= MAX_BRANCH_BYTES / MAX_ENTRY_BYTES; index += 1) {
-      const plan = planCreate(state, {
-        operationId: index,
-        entryId: index,
-        body,
-        source: "user",
-      });
-      if (plan.kind !== "append") throw new Error(`expected append for ${index}`);
-      state = plan.next;
-    }
-    expect(state.usedBytes).toBe(MAX_BRANCH_BYTES);
+    const full = planCreate(fresh(), { operationId: 1, entryId: 1, body: "a".repeat(LIMIT), source: "user" });
+    if (full.kind !== "append") throw new Error("expected to fill branch");
+    const state = full.next;
 
     const overflow = planCreate(state, { operationId: 22, entryId: 21, body: "a", source: "user" });
     expect(overflow.kind).toBe("reject");
     if (overflow.kind !== "reject") throw new Error("expected a rejection");
     expect(overflow.error.capacity?.limit).toBe("branch");
     expect(overflow.error.capacity).toMatchObject({
-      currentBytes: MAX_BRANCH_BYTES,
+      currentBytes: LIMIT,
       replacedBytes: 0,
       bodyBytes: 1,
-      attemptedBytes: MAX_BRANCH_BYTES + 1,
+      attemptedBytes: LIMIT + 1,
       excessBytes: 1,
     });
   });
@@ -708,7 +708,7 @@ describe("planUpdate", () => {
   });
 
   test("excludes the replaced body from the branch total", () => {
-    const half = "a".repeat(MAX_ENTRY_BYTES / 2);
+    const half = "a".repeat(LIMIT / 2);
     let state = fresh();
     for (let index = 1; index <= 2; index += 1) {
       const plan = planCreate(state, {
@@ -720,9 +720,9 @@ describe("planUpdate", () => {
       if (plan.kind !== "append") throw new Error("expected an append");
       state = plan.next;
     }
-    expect(state.usedBytes).toBe(MAX_BRANCH_BYTES);
+    expect(state.usedBytes).toBe(LIMIT);
 
-    const replaced = "b".repeat(MAX_ENTRY_BYTES / 2);
+    const replaced = "b".repeat(LIMIT / 2);
     const plan = planUpdate(state, {
       operationId: 5,
       entryId: 1,
@@ -735,7 +735,7 @@ describe("planUpdate", () => {
     const tooBig = planUpdate(state, {
       operationId: 23,
       entryId: 1,
-      body: "b".repeat(MAX_ENTRY_BYTES + 1),
+      body: "b".repeat(LIMIT + 1),
       source: "user",
       expectedRevision: 1,
     });

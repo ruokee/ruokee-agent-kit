@@ -8,7 +8,7 @@
  */
 
 import type { ContextEventResult, ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import type { ModuleState, ToggleResult } from "../settings.ts";
+import type { ModuleState, PinResult } from "../settings.ts";
 import { PACKAGE_NAME } from "../version.ts";
 import { registerPinCommand } from "./command.ts";
 import { type PinRequest, submittedText, userMessageText } from "./envelope.ts";
@@ -42,6 +42,7 @@ import { registerPinTool } from "./tool.ts";
 
 /** Newest session context the extension has seen. */
 interface RuntimeState {
+  readonly maxBytes: number;
   context?: ExtensionContext;
   /** Operation numbers already handed to the host for delivery. */
   queued: Set<number>;
@@ -250,6 +251,7 @@ export function pinEnvironment(pi: ExtensionAPI, state: RuntimeState, fallback: 
   };
 
   const environment: PinEnvironment = {
+    maxBytes: state.maxBytes,
     reader,
     append: (record: PinRecord) => {
       pi.appendEntry(RECORD_TYPE, record);
@@ -312,10 +314,11 @@ export function pinEnvironment(pi: ExtensionAPI, state: RuntimeState, fallback: 
 }
 
 /** Install enabled Pin from the native activation snapshot and current session. */
-export function installPinModule(pi: ExtensionAPI, settings: ToggleResult, context: ExtensionContext): ModuleState {
+export function installPinModule(pi: ExtensionAPI, settings: PinResult, context: ExtensionContext): ModuleState {
   if (!settings.ok) return { status: "invalid", reason: settings.reason };
   if (!settings.settings.enabled) return { status: "disabled" };
   const state: RuntimeState = {
+    maxBytes: settings.settings.maxBytes,
     queued: new Set(),
     branchGeneration: 0,
     callOperations: new Map(),
@@ -325,7 +328,7 @@ export function installPinModule(pi: ExtensionAPI, settings: ToggleResult, conte
     reportedOutcomes: new Map(),
   };
 
-  registerPinTool(pi, (ctx) => {
+  registerPinTool(pi, state.maxBytes, (ctx) => {
     state.context = ctx;
     return pinEnvironment(pi, state, ctx);
   });
@@ -387,7 +390,7 @@ export function installPinModule(pi: ExtensionAPI, settings: ToggleResult, conte
     state.branchGeneration += 1;
     dropPendingWrites(state, ctx);
   });
-  return { status: "enabled" };
+  return { status: "enabled", detail: `maxBytes=${state.maxBytes}` };
 }
 
 /**

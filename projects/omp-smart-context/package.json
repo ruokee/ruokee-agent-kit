@@ -1,6 +1,6 @@
 {
   "name": "@ruokee/omp-smart-context",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "OMP context capabilities for request alignment, compaction usage, model prompt rules, and optional Pin",
   "license": "MIT",
   "type": "module",
@@ -51,6 +51,13 @@
         "type": "boolean",
         "default": false,
         "description": "Register Context Pin tools, commands, and journal projection. Off by default; restart to apply."
+      },
+      "pinMaxBytes": {
+        "type": "number",
+        "default": 16384,
+        "min": 1,
+        "step": 1,
+        "description": "Maximum UTF-8 bytes per Pin body and across active Pins on a branch. Restart to apply."
       }
     }
   },

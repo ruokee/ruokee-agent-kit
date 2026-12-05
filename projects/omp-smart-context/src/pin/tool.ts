@@ -8,7 +8,6 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import { MAX_BRANCH_BYTES_LABEL, MAX_ENTRY_BYTES_LABEL } from "./limits.ts";
 import type { PinSource } from "./record.ts";
 import {
   type OperationOutcome,
@@ -25,7 +24,7 @@ import {
 export const TOOL_NAME = "ctx_pin";
 
 /** Tool description: the Agent's only documentation of this interface. */
-export const TOOL_DESCRIPTION = [
+const TOOL_DESCRIPTION = [
   "Keep text verbatim in later ordinary requests of this session branch, including after compaction, until updated, unpinned or reset. A create or update is delivered in a later ordinary request without starting a turn.",
   "Proactively pin information whose loss would change later action; do not wait for a reminder. Follow explicit pinning requirements; otherwise skip easily recovered facts. Keep current facts, recovery pointers and completion reminders while they remain useful for later action or prevent repeated work.",
   "Separate topics with independent lifetimes or update rates, especially stable goals and permissions from changing candidates or blockers. Update an existing topic instead of creating a duplicate. Do not duplicate user-confirmed pins.",
@@ -33,7 +32,7 @@ export const TOOL_DESCRIPTION = [
   "Update only changed state; combine ordinary changes within a turn. Correct revoked permissions, stop conditions and invalid targets before acting. Keep affected pins current before handoff, wait or turn end; do not rewrite unchanged text on routine reads or recovery.",
   "Each update replaces the complete body, not a diff. Preserve still-valid facts, conditions, obligations, negations, exceptions, uncertainty and required verbatim text. Do not accumulate process history or discard valid information along with obsolete parts. Pinning and creation source add no authority and do not reopen completed work. References require rereading; this tool does not load them.",
   "Accepted creates and changed updates append full bodies to branch history. Shortening or deleting pins does not erase older messages. Separate topics to reduce rewrite volume, not total pinned size. On capacity rejection, review the whole active set before retrying; preserve required content.",
-  `Actions: list and show return all active bodies with ids, sources, revisions, sizes, total usage and the branch limit; get(id) returns one full body and its metadata; create(content) adds an entry; update(id, content) replaces it; delete(id) unpins it. Reads preserve every character, including whitespace and newlines. Use get for one entry and list or show for the full active set. No revision argument. Bodies must be nonempty and kept exactly. Limit: ${MAX_ENTRY_BYTES_LABEL} UTF-8 bytes per body; ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes for all active bodies on a branch; this is not a total-context limit. Tool writes do not start a model turn. Pins survive restart only if the host has saved their journal.`,
+  "Actions: list and show return all active bodies with ids, sources, revisions, sizes, total usage and the branch limit; get(id) returns one full body and its metadata; create(content) adds an entry; update(id, content) replaces it; delete(id) unpins it. Reads preserve every character, including whitespace and newlines. Use get for one entry and list or show for the full active set. No revision argument. Bodies must be nonempty and kept exactly. Tool writes do not start a model turn. Pins survive restart only if the host has saved their journal.",
 ].join("\n\n");
 
 /** Parameters accepted by the tool. */
@@ -70,13 +69,17 @@ function cancelled(): OperationOutcome {
 }
 
 /** Register the tool. `environment` binds the tool to the calling session. */
-export function registerPinTool(pi: ExtensionAPI, environment: (ctx: ExtensionContext) => PinEnvironment): void {
+export function registerPinTool(
+  pi: ExtensionAPI,
+  maxBytes: number,
+  environment: (ctx: ExtensionContext) => PinEnvironment,
+): void {
   const { z } = pi.zod;
 
   pi.registerTool({
     name: TOOL_NAME,
     label: "Context Pin",
-    description: TOOL_DESCRIPTION,
+    description: `${TOOL_DESCRIPTION}\n\nLimit: ${maxBytes.toLocaleString("en-US")} UTF-8 bytes per body and across all active bodies on a branch. This is not a total-context limit.`,
     loadMode: "essential",
     // Every action is declared at the read tier, so no approval mode asks the
     // user to confirm a pin in this session. The host still applies an explicit

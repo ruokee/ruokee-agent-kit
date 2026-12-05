@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SESSION_CHANGED_TEXT, USAGE_TEXT } from "../../src/pin/command.ts";
 import { OUTCOME_TYPE } from "../../src/pin/delivery.ts";
-import { MAX_BRANCH_BYTES_LABEL } from "../../src/pin/limits.ts";
 import { PERSISTENCE_NOTE, pendingText } from "../../src/pin/receipt.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE } from "../../src/pin/record.ts";
 import { replay } from "../../src/pin/state.ts";
@@ -375,7 +374,7 @@ describe("the ctx-pin command", () => {
 
     await runCommand(host);
 
-    expect(host.ui.selectTitles[0]).toContain(`0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes`);
+    expect(host.ui.selectTitles[0]).toContain("0 of 16,384 UTF-8 bytes");
   });
 });
 

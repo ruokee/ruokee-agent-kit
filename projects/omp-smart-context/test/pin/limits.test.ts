@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_BRANCH_BYTES, MAX_ENTRY_BYTES, byteLength, checkCapacity } from "../../src/pin/limits.ts";
+import { byteLength, checkCapacity } from "../../src/pin/limits.ts";
 
 describe("byteLength", () => {
   test("counts UTF-8 bytes, not characters", () => {
@@ -11,63 +11,60 @@ describe("byteLength", () => {
 });
 
 describe("checkCapacity", () => {
-  test("declares the documented limits", () => {
-    expect(MAX_ENTRY_BYTES).toBe(16_384);
-    expect(MAX_BRANCH_BYTES).toBe(16_384);
-  });
+  const maxBytes = 4096;
 
   test("accepts bodies inside both limits", () => {
-    expect(checkCapacity("a".repeat(MAX_ENTRY_BYTES), 0, 0)).toBeUndefined();
-    expect(checkCapacity("a".repeat(MAX_ENTRY_BYTES), MAX_BRANCH_BYTES, MAX_ENTRY_BYTES)).toBeUndefined();
+    expect(checkCapacity(maxBytes, "a".repeat(maxBytes), 0)).toBeUndefined();
+    expect(checkCapacity(maxBytes, "a".repeat(maxBytes), maxBytes, maxBytes)).toBeUndefined();
   });
 
   test("reports one byte over the entry limit before the branch limit", () => {
-    expect(checkCapacity("a".repeat(MAX_ENTRY_BYTES + 1), 10, 4)).toEqual({
+    expect(checkCapacity(maxBytes, "a".repeat(maxBytes + 1), 10, 4)).toEqual({
       limit: "entry",
-      limitBytes: MAX_ENTRY_BYTES,
+      limitBytes: maxBytes,
       currentBytes: 10,
       replacedBytes: 4,
-      bodyBytes: MAX_ENTRY_BYTES + 1,
-      attemptedBytes: 10 - 4 + MAX_ENTRY_BYTES + 1,
+      bodyBytes: maxBytes + 1,
+      attemptedBytes: maxBytes + 7,
       excessBytes: 1,
     });
   });
 
   test("reports the branch limit with the current branch and the attempted total", () => {
     const body = "a".repeat(100);
-    expect(checkCapacity(body, MAX_BRANCH_BYTES - 99, 0)).toEqual({
+    expect(checkCapacity(maxBytes, body, maxBytes - 99)).toEqual({
       limit: "branch",
-      limitBytes: MAX_BRANCH_BYTES,
-      currentBytes: MAX_BRANCH_BYTES - 99,
+      limitBytes: maxBytes,
+      currentBytes: maxBytes - 99,
       replacedBytes: 0,
       bodyBytes: 100,
-      attemptedBytes: MAX_BRANCH_BYTES + 1,
+      attemptedBytes: maxBytes + 1,
       excessBytes: 1,
     });
   });
 
   test("subtracts the replaced body from the branch attempt", () => {
-    const current = MAX_BRANCH_BYTES;
+    const current = maxBytes;
     const replaced = 100;
-    expect(checkCapacity("a".repeat(replaced), current, replaced)).toBeUndefined();
-    expect(checkCapacity("a".repeat(replaced + 1), current, replaced)).toMatchObject({
+    expect(checkCapacity(maxBytes, "a".repeat(replaced), current, replaced)).toBeUndefined();
+    expect(checkCapacity(maxBytes, "a".repeat(replaced + 1), current, replaced)).toMatchObject({
       limit: "branch",
       currentBytes: current,
       replacedBytes: replaced,
       bodyBytes: replaced + 1,
-      attemptedBytes: MAX_BRANCH_BYTES + 1,
+      attemptedBytes: maxBytes + 1,
       excessBytes: 1,
     });
   });
 
   test("measures multi-byte bodies in bytes", () => {
-    const body = "中".repeat(MAX_ENTRY_BYTES / 3 + 1);
+    const body = "中".repeat(1366);
     const bodyBytes = byteLength(body);
-    expect(bodyBytes).toBeGreaterThan(MAX_ENTRY_BYTES);
-    expect(checkCapacity(body, 0, 0)).toMatchObject({
+    expect(bodyBytes).toBe(4098);
+    expect(checkCapacity(maxBytes, body, 0)).toMatchObject({
       limit: "entry",
       bodyBytes,
-      excessBytes: bodyBytes - MAX_ENTRY_BYTES,
+      excessBytes: 2,
     });
   });
 });

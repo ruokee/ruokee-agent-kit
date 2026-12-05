@@ -45,6 +45,7 @@ export interface CarriedOperation {
 }
 
 export interface PinEnvironment {
+  readonly maxBytes: number;
   /** Session view used for every read. */
   reader: SessionReader;
   /** Append one accepted record to the session journal. */
@@ -214,7 +215,7 @@ function apply(env: PinEnvironment, plan: MutationPlan, carried = false): Operat
   return {
     ok: true,
     code: "ok",
-    text: acceptanceText(plan.record, plan.next),
+    text: acceptanceText(plan.record, plan.next, env.maxBytes),
     entryId: plan.record.entryId,
     revision: plan.record.revision,
     state: plan.next,
@@ -287,7 +288,7 @@ export function createPin(env: PinEnvironment, request: CreateRequest): Operatio
 
   return apply(
     env,
-    planCreate(loaded.state, {
+    planCreate(env.maxBytes, loaded.state, {
       operationId: operation,
       entryId,
       body: request.body,
@@ -341,7 +342,7 @@ export function updatePin(env: PinEnvironment, request: UpdateRequest): Operatio
   }
   return apply(
     env,
-    planUpdate(loaded.state, { ...identity, body: request.body, expectedRevision: entry.revision }),
+    planUpdate(env.maxBytes, loaded.state, { ...identity, body: request.body, expectedRevision: entry.revision }),
     carried,
   );
 }
@@ -479,14 +480,14 @@ export function carriedOperationText(operation: CarriedOperation): string {
 export function listPins(env: PinEnvironment): OperationOutcome {
   const loaded = load(env);
   if (!loaded.usable) return rejected(loaded);
-  return { ok: true, code: "ok", text: showText(loaded.state), state: loaded.state };
+  return { ok: true, code: "ok", text: showText(loaded.state, env.maxBytes), state: loaded.state };
 }
 
 /** Read every active entry with its complete body. */
 export function showPins(env: PinEnvironment): OperationOutcome {
   const loaded = load(env);
   if (!loaded.usable) return rejected(loaded);
-  return { ok: true, code: "ok", text: showText(loaded.state), state: loaded.state };
+  return { ok: true, code: "ok", text: showText(loaded.state, env.maxBytes), state: loaded.state };
 }
 
 /** Read one entry with its body. */

@@ -5,7 +5,7 @@ import { parseSettings } from "../../src/settings.ts";
 import { MAX_DIAGNOSTIC_DETAIL } from "../../src/pin/receipt.ts";
 import { PROJECTION_TYPE, RECORD_SCHEMA_VERSION, RECORD_TYPE } from "../../src/pin/record.ts";
 import { TOOL_NAME } from "../../src/pin/tool.ts";
-import { callTool, recordsOf } from "./drive.ts";
+import { callTool, consume, recordsOf, runCommand } from "./drive.ts";
 import { enablePin, fakeHost } from "./host.ts";
 
 interface FakeTool {
@@ -41,6 +41,33 @@ describe("Pin on a supported host", () => {
       expect(host.journal).toEqual(before);
       expect(host.sent).toEqual([]);
     }
+  });
+
+  test("a lower capacity preserves old pins and governs writes from both entry points", async () => {
+    const body = "a".repeat(16_384);
+    const original = fakeHost();
+    enablePin(original);
+    const saved = await callTool(original, "create", { action: "create", content: body });
+    expect(saved.details.code).toBe("ok");
+
+    const host = fakeHost({ journal: structuredClone(original.journal) });
+    installPinModule(host.pi, parseSettings({ pinEnabled: true, pinMaxBytes: 4096 }).pin, host.ctx);
+    await runCommand(host);
+    expect(host.ui.selectTitles[0]).toBe("Pinned text (16384 of 4,096 UTF-8 bytes)");
+    const listed = await callTool(host, "list", { action: "list" });
+    expect(listed.content[0]?.text).toContain(body);
+    expect(listed.content[0]?.text).toContain("16384 UTF-8 bytes active of 4,096 UTF-8 bytes");
+
+    const oversized = await callTool(host, "too-large", { action: "update", id: 1, content: "b".repeat(4097) });
+    expect(oversized.content[0]?.text).toContain("4,096-byte entry limit by 1 B");
+    const reduced = await callTool(host, "reduce", { action: "update", id: 1, content: "b".repeat(4096) });
+    expect(reduced.details.code).toBe("ok");
+    expect(reduced.content[0]?.text).toContain("4096 UTF-8 bytes active of 4,096 UTF-8 bytes");
+
+    await runCommand(host, "add c");
+    const messages = consume(host);
+    expect(messages.some((message) => String(message.content).includes("Branch limit: 4,096 UTF-8 bytes."))).toBe(true);
+    expect(recordsOf(host)).toHaveLength(2);
   });
 
   test("carries one change from the tool to the journal and to the model", async () => {

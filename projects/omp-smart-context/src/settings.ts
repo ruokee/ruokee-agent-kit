@@ -1,3 +1,5 @@
+const DEFAULT_PIN_MAX_BYTES = 16_384;
+
 export type Mode = "standard" | "hooks";
 export interface RemoteSettings {
   readonly enabled: boolean;
@@ -9,6 +11,9 @@ export type RemoteResult =
 export type ToggleResult =
   | { readonly ok: true; readonly settings: { readonly enabled: boolean } }
   | { readonly ok: false; readonly reason: string };
+export type PinResult =
+  | { readonly ok: true; readonly settings: { readonly enabled: boolean; readonly maxBytes: number } }
+  | { readonly ok: false; readonly reason: string };
 export interface AlignmentSettings {
   readonly remote: RemoteResult;
   readonly handoff: ToggleResult;
@@ -16,7 +21,7 @@ export interface AlignmentSettings {
 export interface Settings extends AlignmentSettings {
   readonly compactionUsage: ToggleResult;
   readonly modelPrompts: ToggleResult;
-  readonly pin: ToggleResult;
+  readonly pin: PinResult;
 }
 export interface ModuleState {
   readonly status: "pending" | "enabled" | "disabled" | "invalid" | "incompatible";
@@ -32,6 +37,7 @@ const KEYS: Record<string, true> = {
   compactionUsageEnabled: true,
   modelPromptsEnabled: true,
   pinEnabled: true,
+  pinMaxBytes: true,
 };
 
 export function rejectedSettings(reason: string): Settings {
@@ -49,6 +55,16 @@ function toggle(values: Record<string, unknown>, key: string, fallback: boolean)
   return value === undefined || typeof value === "boolean"
     ? { ok: true, settings: { enabled: value ?? fallback } }
     : { ok: false, reason: `${key}=type` };
+}
+
+function pinSettings(values: Record<string, unknown>): PinResult {
+  const enabled = toggle(values, "pinEnabled", false);
+  if (!enabled.ok) return enabled;
+  const maxBytes = values.pinMaxBytes === undefined ? DEFAULT_PIN_MAX_BYTES : values.pinMaxBytes;
+  if (typeof maxBytes !== "number" || !Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    return { ok: false, reason: "pinMaxBytes=positive-integer" };
+  }
+  return { ok: true, settings: { enabled: enabled.settings.enabled, maxBytes } };
 }
 
 /** Validate one native activation snapshot without echoing private values or unknown keys. */
@@ -72,6 +88,6 @@ export function parseSettings(raw: unknown): Settings {
     handoff: toggle(values, "handoffCacheEnabled", false),
     compactionUsage: toggle(values, "compactionUsageEnabled", true),
     modelPrompts: toggle(values, "modelPromptsEnabled", false),
-    pin: toggle(values, "pinEnabled", false),
+    pin: pinSettings(values),
   };
 }

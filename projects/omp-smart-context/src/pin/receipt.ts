@@ -7,7 +7,7 @@
  * has written the session file.
  */
 
-import { MAX_BRANCH_BYTES_LABEL, MAX_ENTRY_BYTES_LABEL, byteLength } from "./limits.ts";
+import { byteLength } from "./limits.ts";
 import { entryBlock } from "./projection.ts";
 import type { PinRecord } from "./record.ts";
 import type { MutationError, PinEntryState, PinState, RangeProblem } from "./state.ts";
@@ -27,11 +27,12 @@ function size(bytes: number): string {
 }
 
 /** Every active entry with its complete body, for one explicit read. */
-export function showText(state: PinState): string {
+export function showText(state: PinState, maxBytes: number): string {
+  const limit = maxBytes.toLocaleString("en-US");
   if (state.entries.length === 0) {
-    return `No pinned text on this branch (0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes).`;
+    return `No pinned text on this branch (0 of ${limit} UTF-8 bytes).`;
   }
-  const header = `${state.entries.length} pinned ${state.entries.length === 1 ? "entry" : "entries"}, ${size(state.usedBytes)} active of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes:`;
+  const header = `${state.entries.length} pinned ${state.entries.length === 1 ? "entry" : "entries"}, ${size(state.usedBytes)} active of ${limit} UTF-8 bytes:`;
   const bodies = state.entries.map((entry) => [`Size: ${size(byteLength(entry.body))}`, entryBlock(entry)].join("\n"));
   return [header, ...bodies].join("\n\n");
 }
@@ -49,8 +50,8 @@ export function detailText(entry: PinEntryState): string {
 }
 
 /** Receipt for an appended operation. */
-export function acceptanceText(record: PinRecord, state: PinState): string {
-  const total = `branch now ${size(state.usedBytes)} active of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes`;
+export function acceptanceText(record: PinRecord, state: PinState, maxBytes: number): string {
+  const total = `branch now ${size(state.usedBytes)} active of ${maxBytes.toLocaleString("en-US")} UTF-8 bytes`;
   if (record.action === "delete") {
     return `Unpinned #${record.entryId} at revision ${record.revision} (${total}).`;
   }
@@ -73,10 +74,11 @@ export function noChangeText(entry: PinEntryState): string {
 export function refusalText(error: MutationError): string {
   const capacity = error.capacity;
   if (capacity !== undefined) {
+    const limit = capacity.limitBytes.toLocaleString("en-US");
     if (capacity.limit === "entry") {
       return [
-        `This body is ${capacity.bodyBytes} B, exceeding the ${MAX_ENTRY_BYTES_LABEL}-byte entry limit by ${capacity.excessBytes} B. Nothing was written.`,
-        `The branch limit of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes still applies.`,
+        `This body is ${capacity.bodyBytes} B, exceeding the ${limit}-byte entry limit by ${capacity.excessBytes} B. Nothing was written.`,
+        `The branch limit of ${limit} UTF-8 bytes still applies.`,
         "Review the whole active pin set before retrying, then shorten this body while preserving still-valid facts, requirements and required verbatim text. Deleting other entries cannot fix this entry limit; splitting the same text does not reduce branch usage.",
         "If the necessary content cannot fit without loss, explain the capacity conflict and stop this write. Do not discard valid information to fit the limit.",
       ].join("\n");
@@ -86,7 +88,7 @@ export function refusalText(error: MutationError): string {
         ? "new entry: 0 B"
         : `replacing #${capacity.entryId ?? "the target"}: ${capacity.replacedBytes} B`;
     return [
-      `Branch limit: ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes.`,
+      `Branch limit: ${limit} UTF-8 bytes.`,
       `Current branch: ${capacity.currentBytes} B; ${target}; proposed body: ${capacity.bodyBytes} B.`,
       `This write would hold ${capacity.attemptedBytes} B, exceeding the branch limit by ${capacity.excessBytes} B. Nothing was written.`,
       "Before retrying, review the whole active pin set; use list to read every active body. Delete obsolete entries and remove obsolete parts from entries that still contain useful information, then condense redundant text. Preserve still-valid facts, requirements and required verbatim text.",

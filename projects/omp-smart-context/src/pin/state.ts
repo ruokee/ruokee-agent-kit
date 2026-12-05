@@ -464,7 +464,7 @@ function stateAfter(state: PinState, record: PinRecord): PinState {
 }
 
 /** Plan a new entry. */
-export function planCreate(state: PinState, input: CreateInput): MutationPlan {
+export function planCreate(maxBytes: number, state: PinState, input: CreateInput): MutationPlan {
   const blocked = unavailablePlan(state);
   if (blocked !== undefined) return blocked;
 
@@ -494,14 +494,14 @@ export function planCreate(state: PinState, input: CreateInput): MutationPlan {
     return reject("duplicate-entry", `entry #${input.entryId} was already used on this branch`);
   }
 
-  const overflow = checkCapacity(input.body, state.usedBytes, 0);
+  const overflow = checkCapacity(maxBytes, input.body, state.usedBytes);
   if (overflow !== undefined) return capacityPlan(overflow);
 
   return { kind: "append", record, next: stateAfter(state, record) };
 }
 
 /** Plan a replacement of an existing body. */
-export function planUpdate(state: PinState, input: UpdateInput): MutationPlan {
+export function planUpdate(maxBytes: number, state: PinState, input: UpdateInput): MutationPlan {
   const blocked = unavailablePlan(state);
   if (blocked !== undefined) return blocked;
 
@@ -541,7 +541,7 @@ export function planUpdate(state: PinState, input: UpdateInput): MutationPlan {
   if (input.body.length === 0) return reject("empty-body", "a pin body must not be empty");
   if (input.body === entry.body) return { kind: "no-change", entry };
 
-  const overflow = checkCapacity(input.body, state.usedBytes, byteLength(entry.body));
+  const overflow = checkCapacity(maxBytes, input.body, state.usedBytes, byteLength(entry.body));
   if (overflow !== undefined) return capacityPlan({ ...overflow, entryId: input.entryId });
 
   return { kind: "append", record: candidate, next: stateAfter(state, candidate) };

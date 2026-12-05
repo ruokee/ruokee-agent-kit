@@ -59,9 +59,11 @@ Correct revoked permissions and invalid destinations before acting. Combine ordi
 
 ## Capacity
 
-One body and all active bodies on one branch each have a `16,384` UTF-8 byte limit. These limits count bytes, not characters or tokens. Splitting text across entries does not reduce total usage.
+[`pinMaxBytes`](../README.md#configuration) limits one body and all active bodies on one branch. It defaults to `16,384` UTF-8 bytes. The limit counts bytes, not characters or tokens. Splitting text across entries does not reduce total usage.
 
 An over-limit write changes nothing. A single-entry refusal reports the body size, entry limit, and excess. A branch refusal reports current total bytes, replaced-body bytes or zero for a create, proposed-body bytes, attempted total, limit, and excess. Neither includes active-entry previews.
+
+Existing pins restore unchanged. A branch already over the limit can still read and unpin entries. Creating or updating an entry requires the resulting branch total to fit.
 
 Review the whole active set before retrying; `list` reads every active body. For an entry-limit refusal, shorten that body. Deleting other entries cannot fix its size. For a branch-limit refusal, delete obsolete entries and update mixed entries to remove obsolete parts, then condense redundant text. Do not repeatedly shorten the proposed body without reviewing the other entries.
 

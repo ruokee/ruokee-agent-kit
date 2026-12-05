@@ -1,19 +1,4 @@
-/**
- * Capacity limits for pinned bodies.
- *
- * Both entry points enforce these before any state change, and the component
- * README documents the same constants.
- */
-
-/** Maximum UTF-8 size of one entry body. */
-export const MAX_ENTRY_BYTES = 16_384;
-
-/** Maximum UTF-8 size of all active bodies on one branch. */
-export const MAX_BRANCH_BYTES = 16_384;
-
-/** Declared limits as they are written in user-facing text. */
-export const MAX_ENTRY_BYTES_LABEL = MAX_ENTRY_BYTES.toLocaleString("en-US");
-export const MAX_BRANCH_BYTES_LABEL = MAX_BRANCH_BYTES.toLocaleString("en-US");
+/** Capacity checks shared by Pin writes. */
 
 const encoder = new TextEncoder();
 
@@ -51,30 +36,22 @@ export interface CapacityOverflow {
  * releases the old body before it counts the new one. Callers run this before
  * any state change, so a rejection appends nothing.
  */
-export function checkCapacity(body: string, currentBytes: number, replacedBytes = 0): CapacityOverflow | undefined {
+export function checkCapacity(
+  maxBytes: number,
+  body: string,
+  currentBytes: number,
+  replacedBytes = 0,
+): CapacityOverflow | undefined {
   const bodyBytes = byteLength(body);
   const attemptedBytes = currentBytes - replacedBytes + bodyBytes;
-  if (bodyBytes > MAX_ENTRY_BYTES) {
-    return {
-      limit: "entry",
-      limitBytes: MAX_ENTRY_BYTES,
-      currentBytes,
-      replacedBytes,
-      bodyBytes,
-      attemptedBytes,
-      excessBytes: bodyBytes - MAX_ENTRY_BYTES,
-    };
-  }
-  if (attemptedBytes > MAX_BRANCH_BYTES) {
-    return {
-      limit: "branch",
-      limitBytes: MAX_BRANCH_BYTES,
-      currentBytes,
-      replacedBytes,
-      bodyBytes,
-      attemptedBytes,
-      excessBytes: attemptedBytes - MAX_BRANCH_BYTES,
-    };
-  }
-  return undefined;
+  if (bodyBytes <= maxBytes && attemptedBytes <= maxBytes) return undefined;
+  return {
+    limit: bodyBytes > maxBytes ? "entry" : "branch",
+    limitBytes: maxBytes,
+    currentBytes,
+    replacedBytes,
+    bodyBytes,
+    attemptedBytes,
+    excessBytes: (bodyBytes > maxBytes ? bodyBytes : attemptedBytes) - maxBytes,
+  };
 }

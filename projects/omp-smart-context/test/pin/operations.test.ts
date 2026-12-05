@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  MAX_BRANCH_BYTES,
-  MAX_BRANCH_BYTES_LABEL,
-  MAX_ENTRY_BYTES,
-  MAX_ENTRY_BYTES_LABEL,
-  byteLength,
-} from "../../src/pin/limits.ts";
+import { byteLength } from "../../src/pin/limits.ts";
 import type { PinRequest } from "../../src/pin/envelope.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE, type PinRecord } from "../../src/pin/record.ts";
 import {
@@ -19,6 +13,8 @@ import {
 } from "../../src/pin/operations.ts";
 import type { JournalEntry } from "../../src/pin/state.ts";
 
+const LIMIT = 4096;
+
 function environment(overrides: Partial<PinEnvironment> = {}) {
   const journal: JournalEntry[] = [];
   const delivered: PinRecord[] = [];
@@ -27,6 +23,7 @@ function environment(overrides: Partial<PinEnvironment> = {}) {
   let operationCounter = 0;
   let entryCounter = 0;
   const env: PinEnvironment = {
+    maxBytes: LIMIT,
     reader: { getBranch: () => journal, getEntries: () => journal },
     append: (record) => {
       journal.push({ id: `j-${journal.length + 1}`, type: "custom", customType: RECORD_TYPE, data: record });
@@ -95,27 +92,25 @@ describe("createPin", () => {
 
   test("reports the entry limit with the body size and excess", () => {
     const { env, journal } = environment();
-    const outcome = createPin(env, { body: "a".repeat(MAX_ENTRY_BYTES + 1), source: "agent" });
+    const outcome = createPin(env, { body: "a".repeat(LIMIT + 1), source: "agent" });
 
     expect(outcome.code).toBe("rejected");
-    expect(outcome.text).toContain(`exceeding the ${MAX_ENTRY_BYTES_LABEL}-byte entry limit by 1 B`);
+    expect(outcome.text).toContain("exceeding the 4,096-byte entry limit by 1 B");
     expect(outcome.text).toContain("Nothing was written.");
-    expect(outcome.text).toContain(`The branch limit of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes still applies.`);
+    expect(outcome.text).toContain("The branch limit of 4,096 UTF-8 bytes still applies.");
     expect(journal).toEqual([]);
   });
 
   test("reports a new body that would overflow the branch", () => {
     const { env, journal } = environment();
-    const half = "a".repeat(MAX_ENTRY_BYTES / 2);
+    const half = "a".repeat(LIMIT / 2);
     createPin(env, { body: half, source: "user" });
     createPin(env, { body: half, source: "user" });
-    const outcome = createPin(env, { body: "b".repeat(MAX_ENTRY_BYTES), source: "agent" });
+    const outcome = createPin(env, { body: "b".repeat(LIMIT), source: "agent" });
 
     expect(outcome.code).toBe("rejected");
-    expect(outcome.text).toContain(
-      `Current branch: ${MAX_BRANCH_BYTES} B; new entry: 0 B; proposed body: ${MAX_ENTRY_BYTES} B.`,
-    );
-    expect(outcome.text).toContain(`exceeding the branch limit by ${MAX_ENTRY_BYTES} B`);
+    expect(outcome.text).toContain("Current branch: 4096 B; new entry: 0 B; proposed body: 4096 B.");
+    expect(outcome.text).toContain("exceeding the branch limit by 4096 B");
     expect(outcome.text).toContain("Nothing was written.");
     expect(journal).toHaveLength(2);
   });
@@ -124,22 +119,22 @@ describe("createPin", () => {
 describe("updatePin", () => {
   test("measures a branch overflow against the bodies the operation keeps", () => {
     const { env, journal } = environment();
-    const half = "a".repeat(MAX_ENTRY_BYTES / 2);
+    const half = "a".repeat(LIMIT / 2);
     createPin(env, { body: half, source: "user" });
     const replaced = createPin(env, { body: half, source: "user" });
     // The two half bodies fill the branch; replacing the last one with a full
     // body stays inside the entry limit and still overflows the branch.
     const outcome = updatePin(env, {
       entryId: replaced.entryId ?? 0,
-      body: "a".repeat(MAX_ENTRY_BYTES),
+      body: "a".repeat(LIMIT),
       source: "user",
     });
 
     expect(outcome.code).toBe("rejected");
     expect(outcome.text).toContain(
-      `Current branch: ${MAX_BRANCH_BYTES} B; replacing #${replaced.entryId}: ${MAX_ENTRY_BYTES / 2} B; proposed body: ${MAX_ENTRY_BYTES} B.`,
+      `Current branch: 4096 B; replacing #${replaced.entryId}: 2048 B; proposed body: 4096 B.`,
     );
-    expect(outcome.text).toContain(`exceeding the branch limit by ${MAX_ENTRY_BYTES / 2} B`);
+    expect(outcome.text).toContain("exceeding the branch limit by 2048 B");
     expect(outcome.text).toContain("Nothing was written.");
     // The two creates above; the refused replacement appends nothing.
     expect(journal).toHaveLength(2);
@@ -291,7 +286,7 @@ describe("deletePin", () => {
 describe("reads", () => {
   test("lists nothing for an empty branch", () => {
     const { env } = environment();
-    expect(listPins(env).text).toBe(`No pinned text on this branch (0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes).`);
+    expect(listPins(env).text).toBe("No pinned text on this branch (0 of 4,096 UTF-8 bytes).");
   });
 
   test("shows every active body without changing the journal or delivery", () => {
@@ -307,9 +302,7 @@ describe("reads", () => {
 
     expect(shown.ok).toBe(true);
     expect(shown.text).toContain("2 pinned entries");
-    expect(shown.text).toContain(
-      `${byteLength(first) + byteLength(second)} UTF-8 bytes active of ${MAX_BRANCH_BYTES_LABEL}`,
-    );
+    expect(shown.text).toContain(`${byteLength(first) + byteLength(second)} UTF-8 bytes active of 4,096`);
     expect(shown.text).toContain(first);
     expect(shown.text).toContain(second);
     expect(shown.text).toContain("Entry #1, revision 1, source user");
@@ -321,7 +314,7 @@ describe("reads", () => {
 
   test("shows the empty branch state", () => {
     const { env } = environment();
-    expect(showPins(env).text).toBe(`No pinned text on this branch (0 of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes).`);
+    expect(showPins(env).text).toBe("No pinned text on this branch (0 of 4,096 UTF-8 bytes).");
   });
 
   test("returns the body verbatim with its metadata", () => {

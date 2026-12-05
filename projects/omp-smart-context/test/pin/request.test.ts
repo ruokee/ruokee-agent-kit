@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { OUTCOME_TYPE, changeMessage } from "../../src/pin/delivery.ts";
 import { deleteBody, messageText, originKey, submittedText } from "../../src/pin/envelope.ts";
 import { MAX_PENDING_OUTCOMES } from "../../src/pin/extension.ts";
-import { MAX_BRANCH_BYTES, MAX_ENTRY_BYTES } from "../../src/pin/limits.ts";
 import { RECORD_SCHEMA_VERSION, RECORD_TYPE } from "../../src/pin/record.ts";
 import { PENDING_LOST_TEXT } from "../../src/pin/receipt.ts";
 import { replay } from "../../src/pin/state.ts";
@@ -749,17 +748,13 @@ describe("an operation that was refused", () => {
   test("is not applied when the capacity it needed is released and the session is restored", async () => {
     const host = creatingHost("previously-refused-body");
     enablePin(host);
-    const full = "a".repeat(MAX_ENTRY_BYTES);
-    const filled = MAX_BRANCH_BYTES / MAX_ENTRY_BYTES;
-    for (let index = 0; index < filled; index += 1) {
-      await callTool(host, `capacity-${index}`, { action: "create", content: full });
-    }
+    await callTool(host, "fill-capacity", { action: "create", content: "a".repeat(16_384) });
     host.drain();
 
     await runCommand(host);
     const refused = consume(host);
 
-    expect(recordsOf(host)).toHaveLength(filled);
+    expect(recordsOf(host)).toHaveLength(1);
     expect(String(resultsOf(refused).at(-1)?.content)).toContain("not applied");
 
     // The user frees capacity, and the refused message is still in the branch.
@@ -771,7 +766,7 @@ describe("an operation that was refused", () => {
     });
     consume(host);
 
-    expect(recordsOf(host)).toHaveLength(filled + 1);
+    expect(recordsOf(host)).toHaveLength(2);
     expect(replay(host.journal).entries.some((entry) => entry.body === "previously-refused-body")).toBe(false);
 
     const restored = fakeHost({ journal: structuredClone(host.journal) });
@@ -781,7 +776,7 @@ describe("an operation that was refused", () => {
     // No new confirmation was given, so nothing was pinned for the old draft.
     expect(restored.submitted).toEqual([]);
     expect(restored.appended).toEqual([]);
-    expect(recordsOf(restored)).toHaveLength(filled + 1);
+    expect(recordsOf(restored)).toHaveLength(2);
     expect(replay(restored.journal).entries.some((entry) => entry.body === "previously-refused-body")).toBe(false);
   });
 

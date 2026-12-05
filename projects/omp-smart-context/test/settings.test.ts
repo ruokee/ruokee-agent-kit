@@ -79,7 +79,7 @@ test("each capability reports its own switch without enabling the other", () => 
     handoff: { ok: true, settings: { enabled: true } },
     compactionUsage: { ok: true, settings: { enabled: true } },
     modelPrompts: { ok: true, settings: { enabled: false } },
-    pin: { ok: true, settings: { enabled: false } },
+    pin: { ok: true, settings: { enabled: false, maxBytes: 16_384 } },
   });
 });
 
@@ -97,5 +97,17 @@ test("migrated switches fail locally and retain independent defaults", () => {
     expect(pin.pin).toEqual({ ok: false, reason: "pinEnabled=type" });
     expect(pin.compactionUsage).toEqual({ ok: true, settings: { enabled: true } });
     expect(pin.modelPrompts).toEqual({ ok: true, settings: { enabled: true } });
+  }
+});
+
+test("a Pin capacity override must be a positive integer and affects only Pin", () => {
+  expect(parseSettings({ pinEnabled: true, pinMaxBytes: 4096 }).pin).toEqual({
+    ok: true,
+    settings: { enabled: true, maxBytes: 4096 },
+  });
+  for (const pinMaxBytes of [null, "4096", 0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const settings = parseSettings({ pinEnabled: true, pinMaxBytes });
+    expect(settings.pin).toEqual({ ok: false, reason: "pinMaxBytes=positive-integer" });
+    expect(settings.remote).toEqual(remoteDisabled);
   }
 });

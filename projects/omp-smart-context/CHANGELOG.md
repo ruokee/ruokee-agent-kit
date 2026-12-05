@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.12
+
+- Configure the UTF-8 byte limit for each Pin body and the active total with `pinMaxBytes`. The default is 16 KiB. Existing pins restore unchanged.
+
 ## 0.1.11
 
 - Use the host selector for `/ctx-pin` on OMP `19.2.1` and the maintained older host. Labels start with the Pin ID so identical bodies stay distinguishable.

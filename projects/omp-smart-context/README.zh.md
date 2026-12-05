@@ -33,6 +33,7 @@ omp plugin config set @ruokee/omp-smart-context compactionCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context handoffCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context modelPromptsEnabled true
 omp plugin config set @ruokee/omp-smart-context pinEnabled true
+omp plugin config set @ruokee/omp-smart-context pinMaxBytes 4096
 ```
 
 - `compactionCacheEnabled`：布尔值，默认 `false`，启用远端对齐。
@@ -42,6 +43,7 @@ omp plugin config set @ruokee/omp-smart-context pinEnabled true
 - `compactionUsageEnabled`：布尔值，默认 `true`。补齐缺失的 soft/Handoff 用量。宿主提供 `compactionRequestUsage` 时自动停用补记。使用 OMP `19.0.0` 和 `19.2.1` 时，将此项设为 `false`，只保留原生记账，避免重复记录。
 - `modelPromptsEnabled`：布尔值，默认 `false`，追加匹配模型的指令。关闭时不读规则文件，也不报告未使用文件的错误。
 - `pinEnabled`：布尔值，默认 `false`，启用 `/ctx-pin` 和 `ctx_pin`。关闭保留已有记录及历史。
+- `pinMaxBytes`：正整数，默认 `16384`。限制单条 Pin 正文和每个分支全部活跃 Pin 的 UTF-8 字节数。
 
 ### 配置来源
 

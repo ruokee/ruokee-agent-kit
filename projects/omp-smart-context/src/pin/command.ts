@@ -19,7 +19,6 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@oh-my-pi/pi-coding-agent";
-import { MAX_BRANCH_BYTES_LABEL } from "./limits.ts";
 import { originKey, type PinRequest } from "./envelope.ts";
 import {
   type PinEnvironment,
@@ -114,7 +113,7 @@ export async function runPinCommand(env: PinEnvironment, ctx: ExtensionCommandCo
     const picked = await selectEntry(
       ctx,
       state,
-      `Pinned text (${state.usedBytes} of ${MAX_BRANCH_BYTES_LABEL} UTF-8 bytes)`,
+      `Pinned text (${state.usedBytes} of ${env.maxBytes.toLocaleString("en-US")} UTF-8 bytes)`,
     );
     if (picked === undefined) return;
     if (!observationHolds(env, observed)) {

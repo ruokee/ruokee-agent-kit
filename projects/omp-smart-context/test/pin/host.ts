@@ -10,6 +10,7 @@
 import { zod } from "@oh-my-pi/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { installPinModule } from "../../src/pin/extension.ts";
+import { parseSettings } from "../../src/settings.ts";
 
 /** One entry of the fake branch. */
 export interface FakeEntry {
@@ -329,5 +330,5 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
 }
 
 export function enablePin(host: FakeHost): void {
-  installPinModule(host.pi, { ok: true, settings: { enabled: true } }, host.ctx);
+  installPinModule(host.pi, parseSettings({ pinEnabled: true }).pin, host.ctx);
 }
