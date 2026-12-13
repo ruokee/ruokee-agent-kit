@@ -2,6 +2,10 @@
 
 [English](./CHANGELOG.md)
 
+## 0.1.13
+
+- 兼容 OMP 新旧 Handoff 模块位置。宿主缺少 Handoff 所需接口时，其他上下文能力仍可加载。
+
 ## 0.1.12
 
 - 用 `pinMaxBytes` 设置 Pin 的单条正文上限及分支活跃总量上限。默认 16 KiB，按 UTF-8 字节计算。已有条目原样恢复。

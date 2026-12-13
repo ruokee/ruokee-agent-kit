@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual as equal } from "node:util";
 import { normalizeTools, type AgentMessage, type StreamFn } from "@oh-my-pi/pi-agent-core";
 import {
@@ -19,7 +20,8 @@ import type { FetchImpl } from "@oh-my-pi/pi-ai";
 import type { Alignment, AnthropicSource } from "./handoff.ts";
 import type { AgentSession, ExtensionContext, ModelRegistry } from "@oh-my-pi/pi-coding-agent";
 import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { SessionHandoff } from "@oh-my-pi/pi-coding-agent/session/session-handoff";
+import type { SessionHandoff } from "@oh-my-pi/pi-coding-agent/session/session-handoff";
+import { logger } from "@oh-my-pi/pi-utils";
 import {
   align,
   alignResponses,
@@ -35,12 +37,53 @@ import { copy, encode, nativeIndependent, payload, standardResult, units } from 
 import type { ToggleResult, RemoteResult, RemoteSettings, AlignmentSettings } from "./settings.ts";
 import { PACKAGE_VERSION as VERSION } from "./version.ts";
 
+type HandoffModule = { SessionHandoff?: typeof SessionHandoff };
+
+function missingHandoffModule(error: unknown, subpath: string): boolean {
+  if (!object(error) || error.code !== "ERR_MODULE_NOT_FOUND") return false;
+  const host = "@oh-my-pi/pi-coding-agent";
+  const url = new URL(import.meta.url);
+  const importer = fileURLToPath(url) + url.search;
+  // Standalone OMP reports the package, while source installs report the full specifier.
+  return (
+    error.message === `Cannot find package '${host}' imported from ${importer}` ||
+    error.message === `Cannot find module '${host}/${subpath}' from '${importer}'`
+  );
+}
+
+// Neither path exists on every host. Literal imports let standalone OMP bind the selected host module.
+async function importHandoff(): Promise<HandoffModule | undefined> {
+  try {
+    // @ts-expect-error The 18.13.3 development dependency only has the old path.
+    return await import("@oh-my-pi/pi-coding-agent/session/compaction/handoff");
+  } catch (error) {
+    if (!missingHandoffModule(error, "session/compaction/handoff")) throw error;
+  }
+  try {
+    return await import("@oh-my-pi/pi-coding-agent/session/session-handoff");
+  } catch (error) {
+    if (!missingHandoffModule(error, "session/session-handoff")) throw error;
+    return undefined;
+  }
+}
+
+const handoffHost = await importHandoff().then(
+  (module) => ({
+    prototype: module?.SessionHandoff?.prototype,
+    reason: module ? "session-interface" : "handoff-module-missing",
+  }),
+  (error: unknown) => {
+    logger.warn("omp-smart-context: failed to load the host Handoff module", { error });
+    return { prototype: undefined, reason: "handoff-module-load-failed" };
+  },
+);
+
 const SLOT = Symbol.for("ruokee.omp-smart-context.alignment.coordinator");
 const OLD_QOL = Symbol.for("ruokee.omp-qol.compaction-cache.registry");
 const OLD_CACHE = Symbol.for("ruokee.omp-smart-cache.remote.coordinator");
 const slots = globalThis as typeof globalThis & { [key: symbol]: unknown };
 const nativeAnthropicRequest = nativeAnthropicClient.AnthropicHttpClient?.prototype.request;
-const nativeHandoffGeneration = SessionHandoff.prototype.generateDocument;
+const nativeHandoffGeneration = handoffHost.prototype?.generateDocument;
 const increment = (value: number): number => Math.min(Number.MAX_SAFE_INTEGER, value + 1);
 function displayEvalProjection(state: State, messages: AgentMessage[]): Set<number> | undefined {
   let history: AgentMessage[] | undefined;
@@ -1533,8 +1576,12 @@ class Coordinator {
   /** The generator has no public session identity. Freeze the publication cutoff before it awaits credentials. */
   observeHandoffGeneration(): Patch | undefined {
     if (this.handoffGenerationPatch) return this.handoffGenerationPatch;
-    const prototype = SessionHandoff.prototype;
-    if (typeof nativeHandoffGeneration !== "function" || prototype.generateDocument !== nativeHandoffGeneration)
+    const prototype = handoffHost.prototype;
+    if (
+      !prototype ||
+      typeof nativeHandoffGeneration !== "function" ||
+      prototype.generateDocument !== nativeHandoffGeneration
+    )
       return undefined;
     const coordinator = this;
     const wrapped: typeof nativeHandoffGeneration = function (this: SessionHandoff, ...args) {
@@ -1565,7 +1612,7 @@ class Coordinator {
     if (typeof session.isGeneratingHandoff !== "boolean") {
       const generationPatch = this.observeHandoffGeneration();
       if (!generationPatch?.owned()) {
-        this.unavailableSide(state, "session-interface");
+        this.unavailableSide(state, handoffHost.reason);
         return;
       }
       state.sideOwned.push(generationPatch.owned);

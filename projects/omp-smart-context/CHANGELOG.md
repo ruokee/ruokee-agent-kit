@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.13
+
+- Load Smart Context on OMP hosts with either Handoff module layout. Hosts without the required Handoff interface still load the other context capabilities.
+
 ## 0.1.12
 
 - Configure the UTF-8 byte limit for each Pin body and the active total with `pinMaxBytes`. The default is 16 KiB. Existing pins restore unchanged.

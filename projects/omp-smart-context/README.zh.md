@@ -19,6 +19,7 @@
 在组件目录运行：
 
 ```bash
+bun install --frozen-lockfile --production --omit peer
 omp install . --scope user
 ```
 
@@ -92,6 +93,8 @@ Handoff 请求可能遗漏普通请求已有的系统指令，并使用不同生
 宿主 peer `@oh-my-pi/pi-agent-core`、`@oh-my-pi/pi-ai`、`@oh-my-pi/pi-coding-agent`、`@oh-my-pi/pi-tui`、`@oh-my-pi/pi-utils` 使用 `*`，开发依赖锁定在 `18.13.3`。即使请求对齐成功，缓存可用性和计费仍取决于提供方。
 
 请求对齐支持原生 CLI/SDK 主会话、task 和 Eval 子会话，包括扩展延迟加载及进程恢复，绑定活跃会话和实际发送。手工构造 Agent 或替换私有准备函数不在本支持范围内。
+
+`src/runtime.ts` 中的 Handoff 适配优先使用 `session/compaction/handoff`。该模块无法解析时才尝试 `session/session-handoff`。如果两处都不存在，依赖生成接口的 Handoff 对齐会在 `/smart-context` 显示 `handoff-module-missing`。宿主模块初始化失败时，Handoff 显示 `handoff-module-load-failed`，OMP 日志保留原始错误。其他能力仍按各自设置工作。
 
 ## 开发
 

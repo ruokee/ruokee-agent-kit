@@ -19,6 +19,7 @@
 From this component directory:
 
 ```bash
+bun install --frozen-lockfile --production --omit peer
 omp install . --scope user
 ```
 
@@ -92,6 +93,8 @@ The minimum maintained OMP version is `18.13.3`, without an upper maintenance bo
 Host peers `@oh-my-pi/pi-agent-core`, `@oh-my-pi/pi-ai`, `@oh-my-pi/pi-coding-agent`, `@oh-my-pi/pi-tui`, and `@oh-my-pi/pi-utils` use `*`; development dependencies are locked to `18.13.3`. Provider cache availability and billing remain Provider-dependent, even when request alignment succeeds.
 
 Request alignment supports native CLI/SDK main, task, and Eval sessions, including delayed extension loading and process restoration. It binds the active session and its actual sends. Manually constructed Agent instances and replaced private preparation functions are outside this support boundary.
+
+Handoff's host adapter in `src/runtime.ts` uses `session/compaction/handoff` when present and tries `session/session-handoff` only if that module cannot be resolved. If neither module is available, Handoff alignment that needs the generation interface reports `handoff-module-missing` in `/smart-context`. If a host module fails to initialize, Handoff reports `handoff-module-load-failed` and OMP logs the error. The other capabilities keep their own settings.
 
 ## Development
 
