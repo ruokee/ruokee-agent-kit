@@ -19,11 +19,13 @@ Monthly is the default. Ordinary commands see only the selected layout. Use the 
 
 New subtasks normally live below the parent's configured `subtasks_dir` and use an `NN--slug` directory name. `subtasks_dir` controls creation placement only. Discovery can recognize Tasks elsewhere below the parent from valid carriers. See [Subtasks](./subtask.md).
 
-Saved names use NFKC text with letters, numbers, ordinary spaces `U+0020`, hyphens, and underscores, and contain at least one letter or number. Names and generated directory suffixes each occupy at most 32 actual terminal display columns, counting all separators. Display columns are not Unicode character count.
+Saved names use NFKC text with letters, numbers, ordinary spaces `U+0020`, hyphens, and underscores, and contain at least one letter or number. Saved names and generated slugs each occupy at most 32 actual terminal display columns, counting all separators in each string. In `NN--slug`, the `NN--` prefix is outside the slug width limit. Display columns are not Unicode character count.
 
-A generated suffix contains no whitespace. Its remaining text must match the name exactly after ignoring ordinary spaces, hyphens, and underscores on both sides. Thus suffix `AI学习` can correspond to `AI 学习`, `AI-学习`, or `AI_学习`. Other text and case differences remain errors; non-generated child directories have no name correspondence requirement.
+Let the runtime normalize the requested name and compute the space-free slug during creation or rename. For a new subtask, the slug is the normalized name the runtime saves. For example, if the next number is `03`, a creation request named `CLI 选择编码` saves `CLI-选择编码` and creates `03--CLI-选择编码/`.
 
-Let the runtime normalize requests and compute space-free slugs during creation or rename. Reads and checks preserve valid saved names and paths. Ordinary metadata updates and representation switching preserve valid name spellings too.
+For discovery and checks on an existing generated directory, its slug must contain no whitespace. Compare the saved name and the slug by ignoring ordinary spaces, hyphens, and underscores in both strings. The other text must match exactly, including case. For example, an existing slug `AI学习` can correspond to `AI 学习`, `AI-学习`, or `AI_学习`. Non-generated child directories have no name correspondence requirement.
+
+Reads and checks preserve valid saved names and paths. Ordinary metadata updates and representation switching preserve valid name spellings too.
 
 ### Content
 

@@ -1,6 +1,6 @@
 ---
 name: tk-cli-zh
-description: 需要持久化任务时加载，例如提及 tk、任务、catchup，提供任务 ID、名称、路径、材料路径，需要任务操作，或 permissive 项目中的工作明显需要跨步骤或跨会话。也用于 Task 材料模式 Records 记录、Deep research 深度调研、Iterative design 迭代设计和 Scratchpad 草稿纸。
+description: 需要持久化任务时加载，例如提及 tk、任务、catchup，提供任务 ID、名称、路径、材料路径，需要任务操作，或 permissive 项目中的工作明显需要跨步骤或跨会话。也用于整理任务材料，或采用 Records 记录、Deep research 深度调研、Iterative design 迭代设计、Scratchpad 草稿纸。
 ---
 
 # tk 任务管理工具
@@ -151,7 +151,7 @@ Agent 可以创建或更新普通文本文件。无须逐文件确认。用户�
 
 为便于阅读，标题优先用空格分词。这不是强制格式；保留用户指定写法和有语义的标识符，不机械替换 `-` 或 `_`。运行时生成的初始标题仍然有效，不要求额外执行创建后编辑。
 
-当用户明确要求使用特定模式，或已经出现记录文档、跨日期、多次推翻设计、调研、草稿等信号时，阅读 [使用模式](./references/patterns.md)。
+当用户要求整理任务目录，或现有材料已难以浏览时，阅读 [整理任务材料](./references/patterns.md#整理任务材料)。当用户明确要求采用特定模式，或已经出现记录文档、跨日期、多次推翻设计、调研、草稿等信号时，阅读 [使用模式](./references/patterns.md)。
 
 - [Records 记录](./references/patterns.md#记录)
 - [Deep research 深度调研](./references/patterns.md#深度调研)

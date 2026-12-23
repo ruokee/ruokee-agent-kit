@@ -4,6 +4,8 @@ Read this file when creating subtasks or handling placement, numbering, discover
 
 ## Creation input
 
+When drafting a target tree or preparing a creation request, check each proposed subtask name and generated directory suffix against the [Task naming rules](./task-concept.md#task-identity).
+
 The parent must resolve uniquely and have status `open` or `planning`. Creation never reopens a `closed` parent implicitly.
 
 One request creates 1 to 50 sibling subtasks below one parent. Each item requires a name and may include `planning` or `open` status, historical `created_at`, relationships, and `extra`. Items do not accept a body; every created subtask starts with the generated normalized-name heading. Relationships in the batch may point only to Tasks that already exist, not to sibling Tasks that the same batch has not created yet.

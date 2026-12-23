@@ -116,9 +116,11 @@ Saved names must be NFKC text containing at least one letter or number. Only let
 
 Saved names and generated directory suffixes each occupy at most 32 actual terminal display columns. Count every space, hyphen, and underscore in the stored string, without stripping or normalizing it first. A name that grows from 32 to 33 columns through formatting fails with `task_name_too_wide`. Date and sequence prefixes are not part of the suffix width.
 
-A generated suffix satisfies the same character and non-empty-text rules and contains no whitespace. Compare a valid name and suffix by ignoring only ordinary spaces, hyphens, and underscores on both sides. The remaining text must match exactly, including case. For example, suffix `AI学习` corresponds to names `AI学习`, `AI 学习`, `AI-学习`, and `AI_学习`. This comparison is not identity, a search alias, or a rule for merging Tasks. Non-generated child directories have no name correspondence requirement.
+Creation and explicit rename normalize the request with NFKC, restricted characters, and collapsed hyphen separators. New generated slugs contain no spaces. A new child's `NN--slug` directory uses the normalized saved name as its `slug`.
 
-Creation and explicit rename retain request normalization with NFKC, restricted characters, and collapsed hyphen separators. New generated directories contain no spaces. Ordinary reads and `check` do not normalize saved names or move directories; metadata updates and representation switching preserve a valid saved spelling.
+Discovery and `check` validate existing generated paths. A suffix must satisfy the same character and non-empty-text rules and contain no whitespace. Compare a valid name and suffix by ignoring only ordinary spaces, hyphens, and underscores in both strings. The remaining text must match exactly, including case. For example, suffix `AI学习` corresponds to names `AI学习`, `AI 学习`, `AI-学习`, and `AI_学习`. This comparison is not identity, a search alias, or a rule for merging Tasks. Non-generated child directories have no name correspondence requirement.
+
+Ordinary reads and `check` do not normalize saved names or move directories. Metadata updates and representation switching preserve a valid saved spelling.
 
 For child creation retries, validate the saved name completely, remove its ordinary spaces, then apply the existing creation normalization before comparing it with the normalized request name. Other request fields keep their existing matching conditions. Formatting spaces therefore do not duplicate an existing child, while requests `AI学习` and `AI-学习` remain distinct.
 
