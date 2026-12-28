@@ -511,14 +511,28 @@ function installPatch(context: ModuleContext, settings: CompactionSettings, deps
     context.pi.on("session_switch", () => {
       closeWindow(registry);
     });
-    context.pi.on("session_shutdown", () => {
-      // The owner leaving ends the process patch. The window closes, the native
-      // function comes back while the global is still this module's wrapper, and
-      // the registry keeps a bounded `owner-stopped` terminal state. Later
-      // activations install no new patch, so the adjustment returns only with a
-      // restarted OMP. A session that merely keeps the patch never reaches this
+    context.pi.on("session_shutdown", (event) => {
+      // The owner leaving ends the process patch. The window closes and the
+      // native function comes back while the global is still this module's
+      // wrapper. A session that merely keeps the patch never reaches this
       // handler: it registered no window events and no release.
+      const wasRunning = registry.disabledReason === undefined;
       releasePatch(registry, "owner-stopped");
+      // `/reload` replaces this extension in the same process. Leave the
+      // terminal state only when this shutdown stopped a running patch and
+      // restored its own original, so the next activation can install a fresh
+      // patch. Earlier conflicts and another extension's replacement keep the
+      // registry and their protection.
+      const reloadShutdown =
+        typeof event === "object" && event !== null && "reason" in event && event.reason === "reload";
+      if (
+        wasRunning &&
+        reloadShutdown &&
+        currentTimeout() === registry.original &&
+        slots()[REGISTRY_KEY] === registry
+      ) {
+        slots()[REGISTRY_KEY] = undefined;
+      }
     });
   } catch {
     return rollBackPatch(context, registry);

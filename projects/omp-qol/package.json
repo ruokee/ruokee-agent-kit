@@ -1,6 +1,6 @@
 {
   "name": "@ruokee/omp-qol",
-  "version": "0.5.16",
+  "version": "0.5.17",
   "description": "OMP adjustments for wait deadlines, model-error recovery, compaction deadlines, task argument cleanup, and copying the last reply",
   "license": "MIT",
   "type": "module",

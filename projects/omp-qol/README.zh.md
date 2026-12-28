@@ -74,7 +74,7 @@ QoL 设置每次激活只读取一次，修改后重启 OMP。运行中的进程
 `/qol` 打印当前状态，不做任何修改。它不启动模型轮次，也不读取设置 schema 之外的值。
 
 ```
-@ruokee/omp-qol 0.5.16
+@ruokee/omp-qol 0.5.17
 activation cwd: /home/me/project
 refresh: restart OMP; settings are read once per activation
 settings: ok
@@ -142,6 +142,10 @@ bun test
 测试套件用一个小型记录宿主替代宿主，同时保留真实的包边界：来自已安装 `@oh-my-pi/pi-coding-agent` 的设置 getter、来自已安装 `@oh-my-pi/pi-ai` 的错误分类器，以及原生与已替换两种状态的 `AbortSignal.timeout`。各调整项的检查覆盖记录在[调整项](./docs/adjustments.zh.md)。
 
 ## 更新记录
+
+### 0.5.17
+
+OMP 19.8.15 的 `/reload` 替换扩展时，释放压缩超时补丁并清除进程注册表，让下一次激活安装新的补丁。普通关闭、此前已经停止的补丁以及其他扩展替换 `AbortSignal.timeout` 时保留终止状态。维护下限与锁定开发基线保持 `18.13.3`。
 
 ### 0.5.16
 

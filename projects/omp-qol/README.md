@@ -74,7 +74,7 @@ QoL settings are read once per activation. Restart OMP after a change. A running
 `/qol` prints the current state and changes nothing. It runs no model turn and reads no value outside the settings schema.
 
 ```
-@ruokee/omp-qol 0.5.16
+@ruokee/omp-qol 0.5.17
 activation cwd: /home/me/project
 refresh: restart OMP; settings are read once per activation
 settings: ok
@@ -142,6 +142,10 @@ bun test
 The test suite replaces the host with a small recording host and keeps the package boundaries real: the settings getter from the installed `@oh-my-pi/pi-coding-agent`, the error classifier from the installed `@oh-my-pi/pi-ai`, and `AbortSignal.timeout` in both its native and patched form. Each adjustment records the checks its tests cover in [Adjustments](./docs/adjustments.md).
 
 ## Changes
+
+### 0.5.17
+
+Release the compaction timeout patch and clear its process registry when OMP 19.8.15 `/reload` replaces the extension, so the next activation installs a fresh patch. Keep the terminal state for ordinary shutdown, an already stopped patch, and another extension's replacement of `AbortSignal.timeout`. The maintenance lower bound and locked development baseline remain `18.13.3`.
 
 ### 0.5.16
 

@@ -817,6 +817,88 @@ describe("compaction owner exit", () => {
     expect(setup.calls).toEqual([900_000, 300_000]);
   });
 
+  test("clears the terminal registry on reload so a matching activation installs again", async () => {
+    const first = installPatch();
+    await first.emit("auto_compaction_start", REMOTE_START);
+    AbortSignal.timeout(300_000);
+    expect(first.calls).toEqual([900_000]);
+
+    await first.emit("session_shutdown", { reason: "reload" });
+    expect(first.registry.window).toBeUndefined();
+    expect(first.registry.disabledReason).toBe("owner-stopped");
+    expect(AbortSignal.timeout).toBe(first.registry.original);
+    expect(compactionPatchRegistry()).toBeUndefined();
+
+    const second = attemptInstall({ runtimeId: "@ruokee/omp-qol#reloaded-activation" });
+    expect(second.state).toEqual({ status: "enabled" });
+    const reloaded = compactionPatchRegistry();
+    if (reloaded === undefined) throw new Error("expected a reloaded patch");
+    expect(reloaded).not.toBe(first.registry);
+    expect(AbortSignal.timeout).toBe(reloaded.wrapper);
+
+    await second.emit("auto_compaction_start", REMOTE_START);
+    expect(reloaded.window?.kind).toBe("auto");
+    AbortSignal.timeout(300_000);
+    expect(first.calls).toEqual([900_000, 900_000]);
+  });
+
+  test("keeps the terminal registry for an explicit shutdown reason", async () => {
+    const owner = installPatch();
+    await owner.emit("session_shutdown", { reason: "shutdown" });
+
+    expect(owner.registry.disabledReason).toBe("owner-stopped");
+    expect(compactionPatchRegistry()).toBe(owner.registry);
+    const later = attemptInstall({ runtimeId: "@ruokee/omp-qol#later-activation" });
+    expect(later.state).toEqual({ status: "incompatible", reason: "owner-stopped" });
+  });
+
+  test("keeps a third-party timeout replacement and registry on reload", async () => {
+    const setup = installPatch();
+    const thirdParty = (milliseconds: number): AbortSignal => NATIVE_TIMEOUT(milliseconds);
+    AbortSignal.timeout = thirdParty;
+
+    await setup.emit("session_shutdown", { reason: "reload" });
+
+    expect(AbortSignal.timeout).toBe(thirdParty);
+    expect(setup.registry.disabledReason).toBe("owner-stopped");
+    expect(compactionPatchRegistry()).toBe(setup.registry);
+    const later = attemptInstall({ runtimeId: "@ruokee/omp-qol#later-activation" });
+    expect(later.state).toEqual({ status: "incompatible", reason: "owner-stopped" });
+  });
+
+  test("keeps a runtime conflict stopped across reload", async () => {
+    const owner = installPatch();
+    const conflicting = attemptInstall({
+      runtimeId: "@ruokee/omp-qol#conflicting-activation",
+      raw: { compactionTimeoutMs: 1_000_000 },
+    });
+    expect(conflicting.state).toEqual({ status: "incompatible", reason: "runtime-conflict" });
+    expect(owner.registry.disabledReason).toBe("runtime-conflict");
+    expect(AbortSignal.timeout).toBe(owner.registry.original);
+
+    await owner.emit("session_shutdown", { reason: "reload" });
+
+    expect(owner.registry.disabledReason).toBe("runtime-conflict");
+    expect(compactionPatchRegistry()).toBe(owner.registry);
+    const later = attemptInstall({ runtimeId: "@ruokee/omp-qol#later-activation" });
+    expect(later.state).toEqual({ status: "incompatible", reason: "runtime-conflict" });
+  });
+
+  test("keeps an overlapping-round stop across reload", async () => {
+    const setup = installPatch();
+    await setup.emit("auto_compaction_start", REMOTE_START);
+    await setup.emit("auto_compaction_start", REMOTE_START);
+    expect(setup.registry.disabledReason).toBe("overlapping-round");
+    expect(AbortSignal.timeout).toBe(setup.registry.original);
+
+    await setup.emit("session_shutdown", { reason: "reload" });
+
+    expect(setup.registry.disabledReason).toBe("overlapping-round");
+    expect(compactionPatchRegistry()).toBe(setup.registry);
+    const later = attemptInstall({ runtimeId: "@ruokee/omp-qol#later-activation" });
+    expect(later.state).toEqual({ status: "incompatible", reason: "overlapping-round" });
+  });
+
   test("leaves another extension's replacement in place", async () => {
     const setup = installPatch();
     const thirdParty = (milliseconds: number): AbortSignal => NATIVE_TIMEOUT(milliseconds);
