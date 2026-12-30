@@ -2,7 +2,7 @@
 
 [中文](./status.zh.md)
 
-Run `/smart-context` to read capability state without starting a model turn. Remote and Handoff have separate sections; usage, model rules, and Pin follow them. Reports contain no message or rule bodies, opaque history, credentials, raw endpoints, or private paths.
+Run `/smart-context` to read capability state without starting a model turn. Remote and Handoff have separate sections; usage, model rules, Pin, and Skill hints follow them. Reports contain no message or rule bodies, opaque history, credentials, raw endpoints, or private paths.
 
 ## Alignment states
 
@@ -45,7 +45,9 @@ Counters are bounded. Alignment success says what request was sent; it is separa
 
 ## Other capabilities
 
-`compactionUsage`, `modelPrompts`, and `pin` each report their own state and optional fixed `reason`. Disabled, invalid, or incompatible state in one capability does not itself disable the others. Usage also reports live process registration and entry, missing-cost, or unresolved-identity counts. See [Usage](./usage.md#check-the-result).
+`compactionUsage`, `modelPrompts`, `pin`, and `skillHints` each report their own state and optional fixed `reason`. Disabled, invalid, or incompatible state in one capability does not itself disable the others. Usage also reports live process registration and entry, missing-cost, or unresolved-identity counts. See [Usage](./usage.md#check-the-result).
+
+When enabled, `skillHints` reports `lists` (indexed files), `invalid` (rejected files) and `display=on` or `display=off` (interactive display preference).
 
 `activeUsage` reports token usage and recorded cost for the current window, independently of `compactionUsage`. `reason=session-interface` means the command has no matching live session to read.
 

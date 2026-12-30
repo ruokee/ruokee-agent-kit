@@ -10,6 +10,7 @@
 - [Align Handoff requests](./docs/handoff.md).
 - [Record missing compaction usage](./docs/usage.md).
 - [Add model-specific instructions](./docs/model-prompts.md).
+- [Suggest Skills by keyword](./docs/skill-hints.md).
 - [Keep text across compaction with Pin](./docs/pin.md).
 - [Configure the package](#configuration), [read status](./docs/status.md), [migrate existing settings](./docs/migration.md), or [check compatibility](#compatibility).
 - [Changelog](./CHANGELOG.md).
@@ -33,6 +34,7 @@ omp plugin config set @ruokee/omp-smart-context compactionCacheProviderFilter ex
 omp plugin config set @ruokee/omp-smart-context compactionCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context handoffCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context modelPromptsEnabled true
+omp plugin config set @ruokee/omp-smart-context skillHintsEnabled true
 omp plugin config set @ruokee/omp-smart-context pinEnabled true
 omp plugin config set @ruokee/omp-smart-context pinMaxBytes 4096
 ```
@@ -43,6 +45,8 @@ omp plugin config set @ruokee/omp-smart-context pinMaxBytes 4096
 - `handoffCacheEnabled`: boolean, default `false`. Enable Handoff alignment, independently of Remote settings.
 - `compactionUsageEnabled`: boolean, default `true`. Fill missing soft/Handoff usage. Hosts that expose `compactionRequestUsage` stop compensation automatically. On OMP `19.0.0` and `19.2.1`, set this to `false` to use native records without duplicates.
 - `modelPromptsEnabled`: boolean, default `false`. Append matching model instructions. When off, no rule files are read and no unused-file errors are reported.
+- `skillHintsEnabled`: boolean, default `false`. Suggest visible Skills by matching terms in user submissions. Restart after editing a keyword list.
+- `skillHintsDisplay`: boolean, default `true`. Show matching Skills and terms in interactive sessions. Set it to `false` for [model-only hints](./docs/skill-hints.md#display).
 - `pinEnabled`: boolean, default `false`. Enable `/ctx-pin` and `ctx_pin`. Turning it off preserves existing records and history.
 - `pinMaxBytes`: positive integer, default `16384`. Maximum UTF-8 bytes per Pin body and across active Pins on one branch.
 

@@ -2,6 +2,11 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.14
+
+- Suggest Skills from optional `keywords.yaml` files with `skillHintsEnabled`. Off by default.
+- Preview hints above the editor and save a display-only transcript row on hosts that support it. `skillHintsDisplay` controls visibility independently.
+
 ## 0.1.13
 
 - Load Smart Context on OMP hosts with either Handoff module layout. Hosts without the required Handoff interface still load the other context capabilities.

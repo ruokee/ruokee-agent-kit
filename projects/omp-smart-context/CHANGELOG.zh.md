@@ -2,6 +2,11 @@
 
 [English](./CHANGELOG.md)
 
+## 0.1.14
+
+- 启用 `skillHintsEnabled` 可按可选的 `keywords.yaml` 推荐 Skill。默认关闭。
+- 在编辑器上方预览推荐，支持仅展示消息的宿主还会保存历史行。用 `skillHintsDisplay` 独立控制显示。
+
 ## 0.1.13
 
 - 兼容 OMP 新旧 Handoff 模块位置。宿主缺少 Handoff 所需接口时，其他上下文能力仍可加载。

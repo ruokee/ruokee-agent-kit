@@ -10,6 +10,7 @@
 - [对齐 Handoff 请求](./docs/handoff.zh.md)。
 - [补齐压缩请求用量记录](./docs/usage.zh.md)。
 - [追加模型专用指令](./docs/model-prompts.zh.md)。
+- [按关键词推荐 Skill](./docs/skill-hints.zh.md)。
 - [用 Pin 跨压缩保留文本](./docs/pin.zh.md)。
 - [配置本包](#配置)、[查看状态](./docs/status.zh.md)、[迁移既有设置](./docs/migration.zh.md)或[核对兼容性](#兼容性)。
 - [更新记录](./CHANGELOG.zh.md)。
@@ -33,6 +34,7 @@ omp plugin config set @ruokee/omp-smart-context compactionCacheProviderFilter ex
 omp plugin config set @ruokee/omp-smart-context compactionCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context handoffCacheEnabled true
 omp plugin config set @ruokee/omp-smart-context modelPromptsEnabled true
+omp plugin config set @ruokee/omp-smart-context skillHintsEnabled true
 omp plugin config set @ruokee/omp-smart-context pinEnabled true
 omp plugin config set @ruokee/omp-smart-context pinMaxBytes 4096
 ```
@@ -43,6 +45,8 @@ omp plugin config set @ruokee/omp-smart-context pinMaxBytes 4096
 - `handoffCacheEnabled`：布尔值，默认 `false`，独立于远端设置启用 Handoff 对齐。
 - `compactionUsageEnabled`：布尔值，默认 `true`。补齐缺失的 soft/Handoff 用量。宿主提供 `compactionRequestUsage` 时自动停用补记。使用 OMP `19.0.0` 和 `19.2.1` 时，将此项设为 `false`，只保留原生记账，避免重复记录。
 - `modelPromptsEnabled`：布尔值，默认 `false`，追加匹配模型的指令。关闭时不读规则文件，也不报告未使用文件的错误。
+- `skillHintsEnabled`：布尔值，默认 `false`。根据用户输入的关键词推荐可见 Skill。编辑词表后重启。
+- `skillHintsDisplay`：布尔值，默认 `true`。在交互式会话显示推荐包和触发词。设为 `false` 可[只向模型提示](./docs/skill-hints.zh.md#显示方式)。
 - `pinEnabled`：布尔值，默认 `false`，启用 `/ctx-pin` 和 `ctx_pin`。关闭保留已有记录及历史。
 - `pinMaxBytes`：正整数，默认 `16384`。限制单条 Pin 正文和每个分支全部活跃 Pin 的 UTF-8 字节数。
 

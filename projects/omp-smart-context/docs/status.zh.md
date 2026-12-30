@@ -2,7 +2,7 @@
 
 [English](./status.md)
 
-运行 `/smart-context` 查看能力状态，不启动模型轮次。Remote 与 Handoff 分别显示，之后列用量、模型规则及 Pin。报告不含消息或规则正文、不透明历史、凭据、原始端点或私密路径。
+运行 `/smart-context` 查看能力状态，不启动模型轮次。Remote 与 Handoff 分别显示，之后列用量、模型规则、Pin 及 Skill 推荐。报告不含消息或规则正文、不透明历史、凭据、原始端点或私密路径。
 
 ## 对齐状态
 
@@ -45,7 +45,9 @@ Anthropic 的 `transport-unconfirmed` 表示保留调用方 fetch，`cache-polic
 
 ## 其他能力
 
-`compactionUsage`、`modelPrompts`、`pin` 分别报告自身状态及可选固定 `reason`。一项关闭、配置无效或接口不兼容，本身不会停用其他项。用量还报告实时进程登记、条目、成本缺失及身份未解析计数，见[用量](./usage.zh.md#查看结果)。
+`compactionUsage`、`modelPrompts`、`pin`、`skillHints` 分别报告自身状态及可选固定 `reason`。一项关闭、配置无效或接口不兼容，本身不会停用其他项。用量还报告实时进程登记、条目、成本缺失及身份未解析计数，见[用量](./usage.zh.md#查看结果)。
+
+启用后，`skillHints` 显示 `lists`（已索引文件数）、`invalid`（无效文件数）和交互显示偏好 `display=on` 或 `display=off`。
 
 `activeUsage` 独立于 `compactionUsage`，报告当前窗口的 token 用量和已记录费用。`reason=session-interface` 表示命令没有找到对应的活跃会话。
 

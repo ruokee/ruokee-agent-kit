@@ -5,6 +5,7 @@ import { register, type Registration, type Snapshot } from "./runtime.ts";
 import { parseSettings, rejectedSettings, type ModuleState, type Settings } from "./settings.ts";
 import { object } from "./reuse.ts";
 import { installModelPromptsModule } from "./model-prompts.ts";
+import { installSkillHintsModule } from "./skill-hints.ts";
 import { installUsageCompensationModule, usageStatusFromRegistry } from "./usage-compensation.ts";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./version.ts";
 import { installPinModule } from "./pin/extension.ts";
@@ -83,6 +84,7 @@ export default function extension(pi: ExtensionAPI): void {
   let modulesInstalled = false;
   let usage: ModuleState = { status: "pending" };
   let prompts: ModuleState = { status: "pending" };
+  let hints: ModuleState = { status: "pending" };
   let pin: ModuleState = { status: "pending" };
   let mode = "unknown";
   const report = (ctx: ExtensionContext, key: string): void => {
@@ -135,6 +137,12 @@ export default function extension(pi: ExtensionAPI): void {
       pin = { status: "incompatible", reason: "registration-error" };
       report(ctx, "pin:registration-error");
     }
+    try {
+      hints = installSkillHintsModule(pi, settings.skillHints);
+    } catch {
+      hints = { status: "incompatible", reason: "registration-error" };
+      report(ctx, "skillHints:registration-error");
+    }
   });
   pi.on("session_before_switch", () => {
     registration?.invalidate("navigation-switch");
@@ -173,6 +181,7 @@ export default function extension(pi: ExtensionAPI): void {
           describeModule("compactionUsage", usageStatusFromRegistry(usage)),
           usageLine,
           describeModule("modelPrompts", prompts),
+          describeModule("skillHints", hints),
           describeModule("pin", pin),
         ].join("\n"),
         "info",

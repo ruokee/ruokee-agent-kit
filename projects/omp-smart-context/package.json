@@ -1,7 +1,7 @@
 {
   "name": "@ruokee/omp-smart-context",
-  "version": "0.1.13",
-  "description": "OMP context capabilities for request alignment, compaction usage, model prompt rules, and optional Pin",
+  "version": "0.1.14",
+  "description": "OMP request alignment, compaction usage, model prompt rules, Skill hints, and Pin",
   "license": "MIT",
   "type": "module",
   "keywords": [
@@ -46,6 +46,16 @@
         "type": "boolean",
         "default": false,
         "description": "Append matching model-prompts documents each covered turn. Off by default; restart to apply."
+      },
+      "skillHintsEnabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Suggest available Skills from keywords in user requests. Off by default; restart to apply."
+      },
+      "skillHintsDisplay": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show Skill hints in the interactive session and save display-only rows when supported. Restart to apply."
       },
       "pinEnabled": {
         "type": "boolean",

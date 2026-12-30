@@ -11,6 +11,9 @@ export type RemoteResult =
 export type ToggleResult =
   | { readonly ok: true; readonly settings: { readonly enabled: boolean } }
   | { readonly ok: false; readonly reason: string };
+export type SkillHintsResult =
+  | { readonly ok: true; readonly settings: { readonly enabled: boolean; readonly display: boolean } }
+  | { readonly ok: false; readonly reason: string };
 export type PinResult =
   | { readonly ok: true; readonly settings: { readonly enabled: boolean; readonly maxBytes: number } }
   | { readonly ok: false; readonly reason: string };
@@ -21,6 +24,7 @@ export interface AlignmentSettings {
 export interface Settings extends AlignmentSettings {
   readonly compactionUsage: ToggleResult;
   readonly modelPrompts: ToggleResult;
+  readonly skillHints: SkillHintsResult;
   readonly pin: PinResult;
 }
 export interface ModuleState {
@@ -36,6 +40,8 @@ const KEYS: Record<string, true> = {
   handoffCacheEnabled: true,
   compactionUsageEnabled: true,
   modelPromptsEnabled: true,
+  skillHintsEnabled: true,
+  skillHintsDisplay: true,
   pinEnabled: true,
   pinMaxBytes: true,
 };
@@ -46,6 +52,7 @@ export function rejectedSettings(reason: string): Settings {
     handoff: { ok: false, reason },
     compactionUsage: { ok: false, reason },
     modelPrompts: { ok: false, reason },
+    skillHints: { ok: false, reason },
     pin: { ok: false, reason },
   };
 }
@@ -55,6 +62,14 @@ function toggle(values: Record<string, unknown>, key: string, fallback: boolean)
   return value === undefined || typeof value === "boolean"
     ? { ok: true, settings: { enabled: value ?? fallback } }
     : { ok: false, reason: `${key}=type` };
+}
+
+function skillHintsSettings(values: Record<string, unknown>): SkillHintsResult {
+  const enabled = toggle(values, "skillHintsEnabled", false);
+  if (!enabled.ok) return enabled;
+  const display = toggle(values, "skillHintsDisplay", true);
+  if (!display.ok) return display;
+  return { ok: true, settings: { enabled: enabled.settings.enabled, display: display.settings.enabled } };
 }
 
 function pinSettings(values: Record<string, unknown>): PinResult {
@@ -88,6 +103,7 @@ export function parseSettings(raw: unknown): Settings {
     handoff: toggle(values, "handoffCacheEnabled", false),
     compactionUsage: toggle(values, "compactionUsageEnabled", true),
     modelPrompts: toggle(values, "modelPromptsEnabled", false),
+    skillHints: skillHintsSettings(values),
     pin: pinSettings(values),
   };
 }
