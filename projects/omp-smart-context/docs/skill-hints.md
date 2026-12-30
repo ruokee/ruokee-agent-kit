@@ -18,7 +18,11 @@ Skill hints:
 - quality: 霰弹式修改
 ```
 
-The model decides whether to read the Skill. A hint leaves the original prompt intact and is absent from tool continuations. A new submission can suggest the Skill again after an earlier suggestion was ignored.
+The model decides whether to read the Skill. Each hint follows the original user message in model requests. If you send a second question while the agent is working, it can finish the first task and still see the suggestion beside your question.
+
+The extension saves the suggestion once on the current session branch. Tool calls, retries and later turns keep it in place. Resuming the session restores the same suggestion, even after a keyword list changes. Reading a Skill affects suggestions for new submissions. An ignored suggestion can appear again on a new submission.
+
+After compaction, rewind or a branch switch, the hint follows its source message. Once the message leaves the active context, its hint leaves too. A summary alone does not restore a hint.
 
 ## Display
 

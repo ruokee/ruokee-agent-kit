@@ -5,6 +5,7 @@ import type { AgentSession, ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-
 import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
 import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
 import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
 import { keywordMatcher, type KeywordList } from "./skill-keywords.ts";
 import { messageText } from "./pin/envelope.ts";
 import { object } from "./reuse.ts";
@@ -21,21 +22,6 @@ async function readKeywords(skill: Skill): Promise<KeywordList | undefined> {
     throw new Error("invalid-keywords");
   }
   return { name: skill.name, keywords: words };
-}
-
-/** Match the delivered user text, never the body of a slash invocation or an agent companion. */
-function submission(message: AgentMessage): string | undefined {
-  if (message.role === "user" && !message.synthetic && message.attribution !== "agent") {
-    return messageText(message.content);
-  }
-  if (
-    message.role === "custom" &&
-    message.customType === "skill-prompt" &&
-    message.attribution === "user" &&
-    object(message.details) &&
-    typeof message.details.args === "string"
-  )
-    return message.details.args;
 }
 
 function entryText(message: AgentMessage, skill: Skill): string | undefined {
@@ -58,9 +44,9 @@ function entryText(message: AgentMessage, skill: Skill): string | undefined {
 }
 
 /** A surviving tool call, path or line count alone cannot distinguish a full read from an excerpt. */
-async function loaded(skill: Skill, messages: readonly AgentMessage[]): Promise<boolean> {
+async function loaded(skill: Skill, messages: readonly AgentMessage[], through: number): Promise<boolean> {
   let entry: string | undefined;
-  for (let i = messages.length - 1; i >= 0; i--) {
+  for (let i = through; i >= 0; i--) {
     const message = messages[i]!;
     const text = entryText(message, skill);
     if (!text) continue;
@@ -78,6 +64,28 @@ async function loaded(skill: Skill, messages: readonly AgentMessage[]): Promise<
       return true;
   }
   return false;
+}
+
+const HINTS = "omp-smart-context:skill-hints";
+
+interface SavedHint {
+  key: string;
+  content: string;
+}
+
+// Only the selected branch owns these snapshots. The display row can arrive much later.
+function savedHints(branch: readonly SessionEntry[]): Map<string, string> {
+  const hints = new Map<string, string>();
+  for (let i = branch.length - 1; i >= 0; i--) {
+    const entry = branch[i]!;
+    if (entry.type === "reset_boundary") break;
+    if (entry.type !== "custom" || entry.customType !== HINTS) continue;
+    const data = entry.data;
+    if (object(data) && typeof data.key === "string" && typeof data.content === "string") {
+      hints.set(data.key, data.content);
+    }
+  }
+  return hints;
 }
 
 export class SkillHints {
@@ -105,8 +113,22 @@ export class SkillHints {
     this.state.detail = `lists=${lists.length} invalid=${invalid}`;
   }
 
-  async project(messages: AgentMessage[], skills: readonly Skill[], hidden?: ReadonlySet<string>) {
-    // Only the unanswered tail is a submission. Tool continuations and restored history stay untouched.
+  private async suggest(text: string, messages: readonly AgentMessage[], through: number) {
+    const rows: string[] = [];
+    for (const [name, words] of this.match(text)) {
+      if (await loaded(this.byName.get(name)!, messages, through)) continue;
+      rows.push(`- ${name}: ${words.join(", ")}`);
+    }
+    if (rows.length) return `Skill hints:\n${rows.join("\n")}`;
+  }
+
+  async project(
+    messages: AgentMessage[],
+    skills: readonly Skill[],
+    branch: readonly SessionEntry[],
+    hidden?: ReadonlySet<string>,
+  ) {
+    // Only new submissions are matched. Earlier messages keep the decision made on delivery.
     let start = messages.length;
     while (start > 0) {
       const previous = messages[start - 1]!;
@@ -114,59 +136,80 @@ export class SkillHints {
       if (previous.role === "custom" && previous.customType === "skill-hints") break;
       start--;
     }
-    let output: AgentMessage[] | undefined;
-    for (let i = start; i < messages.length; i++) {
+    const saved = savedHints(branch);
+    if (!saved.size && start === messages.length) return;
+    const added: SavedHint[] = [];
+    const occurrences = new Map<number, number>();
+    const insertions = new Map<number, string>();
+    // Compaction can trim the front of a batch. Count same-millisecond submissions from the retained end.
+    for (let i = messages.length - 1; i >= 0; i--) {
       const message = messages[i]!;
-      if (message.role !== "user" && message.role !== "custom") continue;
-      const text = submission(message);
-      if (!text) continue;
-      await this.index(skills, hidden);
-      const rows: string[] = [];
-      for (const [name, words] of this.match(text)) {
-        const skill = this.byName.get(name)!;
-        if (await loaded(skill, messages)) continue;
-        rows.push(`- ${name}: ${words.join(", ")}`);
+      let text: string | undefined;
+      if (message.role === "user") {
+        if (message.synthetic || message.attribution === "agent") continue;
+        if (i >= start) text = messageText(message.content);
+      } else if (
+        message.role === "custom" &&
+        message.customType === "skill-prompt" &&
+        message.attribution === "user" &&
+        object(message.details) &&
+        typeof message.details.args === "string"
+      ) {
+        // A slash invocation contributes only the arguments, never the Skill body.
+        if (i >= start) text = message.details.args;
+      } else continue;
+
+      const ordinal = occurrences.get(message.timestamp) ?? 0;
+      occurrences.set(message.timestamp, ordinal + 1);
+      const key = `${message.timestamp}:${ordinal}`;
+      const next = messages[i + 1];
+      if (next?.role === "custom" && next.customType === "skill-hints") continue;
+      let content = saved.get(key);
+      if (content === undefined) {
+        if (!text) continue;
+        await this.index(skills, hidden);
+        content = await this.suggest(text, messages, i);
+        if (!content) continue;
+        added.push({ key, content });
       }
-      if (!rows.length) continue;
-      output ??= messages.slice();
+      insertions.set(i, content);
+    }
+    if (!insertions.size) return;
+
+    const output: AgentMessage[] = [];
+    for (let i = 0; i < messages.length; i++) {
+      const message = messages[i]!;
+      output.push(message);
+      const content = insertions.get(i);
+      if (content === undefined) continue;
       output.push({
         role: "custom",
         customType: "skill-hints",
         display: false,
         attribution: "user",
-        content: `Skill hints:\n${rows.join("\n")}`,
+        content,
         timestamp: message.timestamp,
       });
     }
-    if (output) return { messages: output };
+    return { messages: output, added: added.reverse() };
   }
 }
-
-const WIDGET = "omp-smart-context:skill-hints";
 
 /** Older hosts drop excludeFromContext. Never send a display row through those hosts. */
 export function installHintDisplay(pi: ExtensionAPI) {
   let widget: ExtensionContext["ui"] | undefined;
-  const shown = new Set<string>();
   function clear() {
-    widget?.setWidget(WIDGET, undefined);
+    widget?.setWidget(HINTS, undefined);
     widget = undefined;
-    shown.clear();
   }
   pi.on("agent_end", clear);
   pi.on("session_switch", clear);
   pi.on("session_shutdown", clear);
 
-  return (ctx: ExtensionContext, messages: AgentMessage[], start: number) => {
+  return (ctx: ExtensionContext, added: readonly SavedHint[]) => {
     if (ctx.mode !== "tui" || !ctx.hasUI) return;
     const lines: string[] = [];
-    for (let i = start; i < messages.length; i++) {
-      const hint = messages[i]!;
-      if (hint.role !== "custom" || hint.customType !== "skill-hints" || typeof hint.content !== "string") continue;
-      // A retry can prepare the same input again before a reply exists.
-      const id = `${hint.timestamp}:${i - start}:${hint.content}`;
-      if (shown.has(id)) continue;
-      shown.add(id);
+    for (const hint of added) {
       const payload = normalizeCustomMessagePayload({
         customType: "Skill hints",
         content: hint.content.slice("Skill hints:\n".length),
@@ -183,7 +226,7 @@ export function installHintDisplay(pi: ExtensionAPI) {
     }
     if (lines.length) {
       widget = ctx.ui;
-      widget.setWidget(WIDGET, lines);
+      widget.setWidget(HINTS, lines);
     }
   };
 }
@@ -204,9 +247,16 @@ export function installSkillHintsModule(pi: ExtensionAPI, toggle: SkillHintsResu
       return;
     // Per-session visibility was added after the maintained baseline.
     const current: AgentSession & { hiddenSkillNames?: ReadonlySet<string> } = session;
-    const result = await hints.project(event.messages, current.skills, current.hiddenSkillNames);
-    if (result) display?.(ctx, result.messages, event.messages.length);
-    return result;
+    const result = await hints.project(
+      event.messages,
+      current.skills,
+      session.sessionManager.getBranchView(),
+      current.hiddenSkillNames,
+    );
+    if (!result) return;
+    for (const hint of result.added) pi.appendEntry(HINTS, hint);
+    if (result.added.length) display?.(ctx, result.added);
+    return { messages: result.messages };
   });
   return {
     status: "enabled",

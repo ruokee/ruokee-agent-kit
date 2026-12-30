@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.16
+
+- Keep each Skill hint beside its user message across tool calls, later turns and session restores. This preserves suggestions for requests queued while the agent is busy.
+
 ## 0.1.15
 
 - Skip repeated hints on OMP 19.8.15 while the full `SKILL.md` read by absolute path remains in context.

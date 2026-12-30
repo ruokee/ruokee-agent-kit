@@ -1,6 +1,6 @@
 {
   "name": "@ruokee/omp-smart-context",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "OMP request alignment, compaction usage, model prompt rules, Skill hints, and Pin",
   "license": "MIT",
   "type": "module",
