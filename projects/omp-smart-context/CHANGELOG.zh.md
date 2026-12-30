@@ -2,6 +2,10 @@
 
 [English](./CHANGELOG.md)
 
+## 0.1.15
+
+- 修复 OMP 19.8.15 中通过绝对路径读取 `SKILL.md` 后，完整正文仍在上下文时重复推荐该包的问题。
+
 ## 0.1.14
 
 - 启用 `skillHintsEnabled` 可按可选的 `keywords.yaml` 推荐 Skill。默认关闭。

@@ -101,8 +101,18 @@ test("a recommendation belongs to the unanswered user submission, not tools, sys
       ),
     ).toBeUndefined();
     expect(await hints.project([user], skills, new Set([skill.name]))).toBeUndefined();
+    const fileRead = {
+      ...read,
+      details: { readTarget: { path: filePath } },
+      content: [{ type: "text" as const, text: entry }],
+    };
+    expect(await hints.project([fileRead, user], skills)).toBeUndefined();
+    const baselineRead = { ...fileRead, details: { resolvedPath: filePath } };
+    expect(await hints.project([baselineRead, user], skills)).toBeUndefined();
     // Only a complete surviving body suppresses the next submission.
     for (const history of [
+      { ...fileRead, details: { readTarget: { path: join(baseDir, "glossary.md") } } },
+      { ...fileRead, content: [{ type: "text" as const, text: "# Design" }] },
       { ...read, isError: true },
       { ...read, content: [{ type: "text" as const, text: `[Skill file: ${filePath}]\n# Design` }] },
       { role: "user" as const, timestamp: 2, content: `I already read ${filePath}\n${entry}` },

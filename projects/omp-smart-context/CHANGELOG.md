@@ -2,6 +2,10 @@
 
 [中文](./CHANGELOG.zh.md)
 
+## 0.1.15
+
+- Skip repeated hints on OMP 19.8.15 while the full `SKILL.md` read by absolute path remains in context.
+
 ## 0.1.14
 
 - Suggest Skills from optional `keywords.yaml` files with `skillHintsEnabled`. Off by default.

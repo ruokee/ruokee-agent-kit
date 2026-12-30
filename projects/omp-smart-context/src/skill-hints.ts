@@ -51,7 +51,10 @@ function entryText(message: AgentMessage, skill: Skill): string | undefined {
   const first = message.content[0];
   if (first?.type !== "text") return;
   if (first.text.startsWith(header)) return first.text.slice(header.length);
-  if (object(message.details) && message.details.resolvedPath === skill.filePath) return first.text;
+  if (!object(message.details)) return;
+  const { readTarget, resolvedPath } = message.details;
+  const path = object(readTarget) ? readTarget.path : resolvedPath;
+  if (path === skill.filePath) return first.text;
 }
 
 /** A surviving tool call, path or line count alone cannot distinguish a full read from an excerpt. */
